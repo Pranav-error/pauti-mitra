@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="kn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ಪೌತಿ ಮಿತ್ರ · Operator</title>
+<style>
+  :root { --ink:#1d2321; --muted:#5f6b66; --line:#d6dcd8; --bg:#f6f7f5; --ok:#1f7a4d; --warn:#a15c00; --bad:#b3261e; --accent:#1f5f8b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 "Noto Sans Kannada", "Kannada Sangam MN", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 14px 20px; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: baseline; }
+  header h1 { font-size: 20px; margin: 0; }
+  header span { color: var(--muted); font-size: 14px; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px 20px 80px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin: 14px 0; }
+  section.locked { opacity: .45; pointer-events: none; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  h2 small { color: var(--muted); font-weight: normal; font-size: 13px; }
+  label { display: inline-flex; flex-direction: column; font-size: 13px; color: var(--muted); margin: 0 10px 10px 0; }
+  input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); min-width: 0; }
+  input[type=checkbox] { width: 18px; height: 18px; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-end; }
+  .person { border-left: 3px solid var(--line); padding: 6px 0 2px 12px; margin: 8px 0; }
+  .person.dead { border-left-color: var(--muted); }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--accent); }
+  button.small { padding: 4px 10px; font-size: 14px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .out { margin-top: 10px; font-size: 15px; }
+  .say { background: #eef4f8; border-radius: 6px; padding: 10px 12px; }
+  .err { color: var(--bad); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; }
+  .green { color: var(--ok); } .amber { color: var(--warn); } .red, .unknown { color: var(--bad); }
+</style>
+
+<header><h1>ಪೌತಿ ಮಿತ್ರ</h1><span>ಆಪರೇಟರ್ / Operator · <span id="cid">—</span></span></header>
+<main>
+
+<section id="s-consent">
+  <h2>1. ಒಪ್ಪಿಗೆ / Consent</h2>
+  <p>ಕುಟುಂಬಕ್ಕೆ ಹೇಳಿ: ಹೆಸರು ಮತ್ತು ಜಮೀನಿನ ವಿವರವನ್ನು ಅವರ ಕಾಗದಪತ್ರ ತಯಾರಿಸಲು ಮಾತ್ರ ಉಳಿಸುತ್ತೇವೆ, ಯಾರಿಗೂ ಕೊಡುವುದಿಲ್ಲ, ಯಾವಾಗ ಬೇಕಾದರೂ ಅಳಿಸಬಹುದು.<br>
+  <small>Tell the family: names and land details are saved only to prepare their papers, not shared, and can be deleted any time.</small></p>
+  <button onclick="start()">ಕುಟುಂಬ ಒಪ್ಪಿದೆ / Family agrees</button>
+</section>
+
+<section id="s-family" class="locked">
+  <h2>2. ಕುಟುಂಬ / Family <small>ಮಗಳು, ಮದುವೆಯಾದ ಮಗಳು ಸೇರಿ ಎಲ್ಲ ಮಕ್ಕಳು / every child, married daughters too</small></h2>
+  <div class="row">
+    <label>ಮೃತರು / Deceased<input id="d-name"></label>
+    <label>ಲಿಂಗ / Sex<select id="d-sex"><option value="M">ಗಂಡು / M</option><option value="F">ಹೆಣ್ಣು / F</option></select></label>
+    <label>ಮರಣ ದಿನಾಂಕ / Date of death<input id="d-date" type="date"></label>
+    <label>ಧರ್ಮ / Religion<select id="d-rel"><option>hindu</option><option>jain</option><option>sikh</option><option>buddhist</option><option>christian</option><option>muslim</option><option>parsi</option><option>other</option></select></label>
+  </div>
+  <div class="row">
+    <label>ಪತಿ/ಪತ್ನಿ (ಜೀವಂತ) / Living spouse<input id="d-spouse"></label>
+    <label>ತಾಯಿ (ಜೀವಂತ) / Living mother<input id="d-mother"></label>
+    <label>ಅರ್ಜಿದಾರ / Applicant<input id="d-app"></label>
+  </div>
+  <div class="row">
+    <label><span>ವಿಲ್ ಇದೆ / Will</span><input id="d-will" type="checkbox"></label>
+    <label><span>ಪಿತ್ರಾರ್ಜಿತ / Ancestral</span><input id="d-anc" type="checkbox"></label>
+    <label><span>ವ್ಯಾಜ್ಯ / Dispute</span><input id="d-dis" type="checkbox"></label>
+  </div>
+  <div id="kids"></div>
+  <button class="ghost small" onclick="addPerson(document.getElementById('kids'))">+ ಮಗ/ಮಗಳು / Child</button>
+  <div class="row" style="margin-top:12px">
+    <label>ಪಾಲು ಬಿಡಲು ಬಯಸುವವರು (ಹೆಸರು, ಕಾಮಾ) / Wants to give up share<input id="d-relq"></label>
+  </div>
+  <button onclick="saveFamily()">ಉಳಿಸಿ / Save family</button>
+  <div class="out" id="o-family"></div>
+</section>
+
+<section id="s-land" class="locked">
+  <h2>3. ಜಮೀನು / Land</h2>
+  <div class="row">
+    <label>ಗ್ರಾಮ / Village<input id="l-vil"></label>
+    <label>ಸರ್ವೆ / Survey<input id="l-sur" inputmode="numeric" size="6"></label>
+    <label>ಹಿಸ್ಸಾ / Hissa<input id="l-his" size="5"></label>
+    <label>ಜಿಲ್ಲೆ/ತಾಲ್ಲೂಕು (ಕೇಳಿದರೆ) / District if asked<input id="l-place"></label>
+  </div>
+  <button onclick="findLand()">ಭೂಮಿಯಲ್ಲಿ ಹುಡುಕಿ / Find on Bhoomi</button>
+  <div class="out" id="o-land"></div>
+</section>
+
+<section id="s-check" class="locked">
+  <h2>4. ತಡೆಗಳು ಮತ್ತು ವಾರಸುದಾರರು / Blockers and heirs</h2>
+  <button onclick="check()">ಪರಿಶೀಲಿಸಿ / Check</button>
+  <div class="out" id="o-check"></div>
+</section>
+
+<section id="s-confirm" class="locked">
+  <h2>5. ಕುಟುಂಬಕ್ಕೆ ಓದಿ ಹೇಳಿ / Read back to the family</h2>
+  <button class="ghost" onclick="readBack()">ಓದಬೇಕಾದ ಪಠ್ಯ / Text to read</button>
+  <div class="out" id="o-confirm"></div>
+</section>
+
+<section id="s-papers" class="locked">
+  <h2>6. ಕಾಗದಪತ್ರ / Papers</h2>
+  <button onclick="papers()">ಪ್ಯಾಕ್ ತಯಾರಿಸಿ / Make pack</button>
+  <button class="ghost" onclick="forget()">ಎಲ್ಲ ಅಳಿಸಿ / Delete all</button>
+  <div class="out" id="o-papers"></div>
+</section>
+</main>
+
+<script>
+let CID = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const unlock = (...ids) => ids.forEach(i => $(i).classList.remove("locked"));
+
+async function api(action, args = {}) {
+  const r = await fetch("/api/" + action, {method: "POST", body: JSON.stringify({id: CID, ...args})});
+  return r.json();
+}
+function show(id, html, isErr) { $(id).innerHTML = isErr ? `<p class="err">${esc(html)}</p>` : html; }
+
+async function start() {
+  CID = (await api("new")).id;
+  await api("consent", {given: true});
+  $("cid").textContent = CID;
+  $("s-consent").classList.add("locked");
+  unlock("s-family");
+  addPerson($("kids"));
+}
+
+function addPerson(box) {
+  const d = document.createElement("div");
+  d.className = "person";
+  d.innerHTML = `<div class="row">
+    <label>ಹೆಸರು / Name<input class="p-name"></label>
+    <label>ಲಿಂಗ<select class="p-sex"><option value="M">ಮಗ / son</option><option value="F">ಮಗಳು / daughter</option></select></label>
+    <label><span>ಜೀವಂತ / Alive</span><input class="p-alive" type="checkbox" checked></label>
+    <button class="ghost small" type="button">✕</button></div>
+    <div class="dead-only" hidden><div class="row"><label>ಜೀವಂತ ಪತಿ/ಪತ್ನಿ / Living spouse<input class="p-spouse"></label></div>
+    <div class="p-kids"></div><button class="ghost small add" type="button">+ ಅವರ ಮಗು / Their child</button></div>`;
+  const alive = d.querySelector(".p-alive"), extra = d.querySelector(".dead-only");
+  alive.onchange = () => { extra.hidden = alive.checked; d.classList.toggle("dead", !alive.checked); };
+  d.querySelector(".row button").onclick = () => d.remove();
+  d.querySelector(".add").onclick = () => addPerson(d.querySelector(".p-kids"));
+  box.appendChild(d);
+  d.querySelector(".p-name").focus();
+}
+
+function readPeople(box) {
+  return [...box.children].filter(n => n.classList.contains("person")).map(n => {
+    const alive = n.querySelector(".p-alive").checked;
+    return {name: n.querySelector(".p-name").value.trim(), sex: n.querySelector(".p-sex").value, alive,
+            spouse: alive ? undefined : (n.querySelector(".p-spouse").value.trim() || undefined),
+            children: alive ? [] : readPeople(n.querySelector(".p-kids"))};
+  }).filter(p => p.name);
+}
+
+async function saveFamily() {
+  const v = id => $(id).value.trim() || undefined;
+  const r = await api("family", {deceased_name: v("d-name"), deceased_sex: $("d-sex").value, date_of_death: v("d-date"),
+    religion: $("d-rel").value, spouse: v("d-spouse"), mother: v("d-mother"), applicant: v("d-app"),
+    will: $("d-will").checked, ancestral: $("d-anc").checked, dispute: $("d-dis").checked,
+    children: readPeople($("kids")), relinquish: ($("d-relq").value || "").split(",").map(s => s.trim()).filter(Boolean)});
+  if (r.error) return show("o-family", r.error, true);
+  show("o-family", `✓ ಉಳಿಸಲಾಗಿದೆ / saved · ${r.children} ಮಕ್ಕಳು / children`);
+  unlock("s-land", "s-check");
+}
+
+async function findLand() {
+  show("o-land", "…");
+  const r = await api("land", {village: $("l-vil").value.trim(), survey: $("l-sur").value.trim(),
+    hissa: $("l-his").value.trim() || undefined, place: $("l-place").value.trim() || undefined});
+  if (r.error) return show("o-land", r.error, true);
+  if (r.need_hissa) return show("o-land", `ಹಿಸ್ಸಾ ಆಯ್ಕೆ ಮಾಡಿ / pick a hissa: <b>${r.need_hissa.map(esc).join(", ")}</b>`);
+  if (r.need_place) return show("o-land", `ಈ ಹೆಸರಿನ ಹಲವು ಗ್ರಾಮಗಳು / several villages: <b>${r.need_place.map(esc).join(" · ")}</b>`);
+  if (!r.found) return show("o-land", esc(r.say || "not found"), !r.website_down);
+  const owners = (r.owners || []).map(o => `<li>${esc(o.name)} · ${esc(o.extent)}</li>`).join("");
+  const warn = r.deceased_on_rtc === false ? `<p class="err">ಮೃತರ ಹೆಸರು ಈ ಆರ್‌ಟಿಸಿಯಲ್ಲಿ ಇಲ್ಲ / The deceased is not an owner on this RTC. Check survey/hissa, or the earlier pouthi comes first.</p>` : "";
+  show("o-land", `<p>✓ ${esc(r.village)} ${esc(r.place || "")} · ${esc(r.survey)}/${esc(r.hissa)}</p><ul>${owners}</ul>${warn}`);
+}
+
+async function check() {
+  show("o-check", "…");
+  const b = await api("blockers");
+  const h = await api("heirs");
+  let html = "";
+  if (b.error) html += `<p class="err">${esc(b.error)}</p>`;
+  else html += `<table>${b.blockers.map(x => `<tr><td class="${esc(x.status)}">●</td><td>${esc(x.check)}</td><td>${esc(x.detail)}</td><td>${esc(x.action)}</td></tr>`).join("")}</table>`;
+  if (h.needs_review) html += `<p class="err">ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲಿಸಬೇಕು / Revenue office must review: ${esc(h.needs_review)}</p>`;
+  else if (h.heirs) html += `<table style="margin-top:10px"><tr><th>ವಾರಸುದಾರ / Heir</th><th>ಸಂಬಂಧ</th><th>ಪಾಲು / Share</th></tr>${h.heirs.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.relation)}</td><td><b>${esc(x.share)}</b> (${x.percent}%)</td></tr>`).join("")}</table>`;
+  else html += `<p class="err">${esc(h.error)}</p>`;
+  show("o-check", html);
+  unlock("s-confirm");
+}
+
+async function readBack() {
+  const r = await api("readback");
+  show("o-confirm", `<p class="say">${esc(r.say_kn)}</p><button onclick="confirmIt()">ಕುಟುಂಬ "ಸರಿ" ಎಂದರು / Family said yes</button>`);
+}
+async function confirmIt() {
+  const r = await api("confirm");
+  if (r.error) return show("o-confirm", r.error, true);
+  $("o-confirm").insertAdjacentHTML("beforeend", "<p>✓ ದೃಢಪಡಿಸಲಾಗಿದೆ / confirmed</p>");
+  unlock("s-papers");
+}
+async function papers() {
+  show("o-papers", "…");
+  const r = await api("papers");
+  if (r.error) return show("o-papers", r.error, true);
+  show("o-papers", `<p>✓ <a href="/pack/${encodeURIComponent(CID)}" target="_blank">ಪ್ಯಾಕ್ ತೆರೆಯಿರಿ / Open pack (PDF)</a></p>`);
+}
+async function forget() {
+  await api("forget");
+  show("o-papers", "✓ ಅಳಿಸಲಾಗಿದೆ / deleted");
+}
+</script>
+</html>

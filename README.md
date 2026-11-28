@@ -67,7 +67,7 @@ flowchart TB
 | Layer | Component | Does | State |
 |---|---|---|---|
 | Channels | WhatsApp bot | Voice notes and an RTC photo in, spoken Kannada replies and PDFs out | planned |
-| | Operator web app | The village officer or CSC operator runs a case for a family, one village list at a time | planned |
+| | Operator web app ([`app/serve.py`](app/serve.py)) | The village officer or service-centre operator runs a case for a family on one screen: consent, family tree, land, blockers, heirs, read-back, PDF. No AI in this path (cost Rs 0 per case). Standard library only | **built** |
 | Language | Sarvam `saaras` | Kannada speech to text (`saaras:v3`), [`engine/voice.py`](engine/voice.py) | **built** |
 | | Sarvam `bulbul:v4-flash` | Kannada text to speech (voice `chaitra_kn_conversation`), [`engine/voice.py`](engine/voice.py) | **built** |
 | | [`engine/rtc_reader.py`](engine/rtc_reader.py) | Tesseract + rules, free, ~4 s: finds the record from an RTC photo (80% exact, 90% top-5 on 40 real RTCs) | **built** |
@@ -132,6 +132,7 @@ Shortlisted for the Tech4Bharat 2026 prototype round. Building now.
 | RTC reader | built; Tesseract vs Sarvam on 40 real RTCs in [`docs/karnataka-system.md`](docs/karnataka-system.md) |
 | Agent + papers | built, text chat in Kannada; consent first, delete on request, code-written read-back before papers, demo mode with a made-up record (`PAUTI_DEMO=1`); offline test `engine/test_agent.py` (fake Bhoomi record, no real people) |
 | Kannada voice | built: voice note in, spoken reply out (`engine/voice.py`). Speak-and-transcribe round trip on 10 lines: 93% character match, all names exact; numbers come back as words, the agent converts them |
-| WhatsApp, operator app | not started |
+| Operator app | built, local (`PAUTI_DEMO=1 python app/serve.py`); tested in-process (`app/test_serve.py`) and clicked through in headless Chrome |
+| WhatsApp | not started |
 
 Hard questions (trust, law, privacy, cost, limits) and our answers with evidence: [`docs/hard-questions.md`](docs/hard-questions.md).
