@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
-from server import admin, auth, db, whatsapp
+from server import admin, auth, db, jobs, whatsapp
 from server.adapters import build
 from server.cases import CaseNotFound, CaseService
 
@@ -35,7 +35,10 @@ def create_app(settings, adapters=None) -> FastAPI:
 
     wa_ready, wa_start = whatsapp.mount(app, service, settings)
     if wa_ready:
+        service.adapters.messaging = whatsapp.WhatsAppMessaging(whatsapp.Graph(settings.wa_token, settings.wa_phone_id))
         app.router.add_event_handler("startup", wa_start)
+    if settings.jobs:
+        app.router.add_event_handler("startup", lambda: jobs.start_scheduler(service, service.adapters, settings))
 
     @app.exception_handler(Exception)
     async def crash(request, exc):

@@ -32,6 +32,7 @@ worklist_items = Table("worklist_items", metadata,
                        Column("survey", String), Column("hissa", String), Column("owner_name", String),
                        Column("source", String, nullable=False, default="csv"), Column("status", String, default="open"),
                        Column("case_id", Integer, ForeignKey("cases.id", ondelete="SET NULL")),
+                       Column("note", Text),   # latest tracking alert, shown on the officer's work-list
                        Column("created_at", DateTime, default=now))
 
 cases = Table("cases", metadata,

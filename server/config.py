@@ -22,6 +22,7 @@ class Settings:
     wa_phone_id: str | None = None
     wa_app_secret: str | None = None
     wa_verify: str | None = None
+    jobs: bool = False
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -44,4 +45,5 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         files_dir=env.get("PAUTI_FILES", "files"),
         wa_token=env.get("WA_TOKEN"), wa_phone_id=env.get("WA_PHONE_ID"),
         wa_app_secret=env.get("WA_APP_SECRET"), wa_verify=env.get("WA_VERIFY"),
+        jobs=env.get("PAUTI_JOBS") == "1",
     )
