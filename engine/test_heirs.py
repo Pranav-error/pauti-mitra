@@ -84,6 +84,41 @@ def test_flags_go_to_revenue_office():
     assert not review(base)
 
 
+
+
+# ---- Indian Succession Act (Christian) ----
+def _c(**kw):
+    base = {"sex": "M", "religion": "christian", "spouse": None, "children": []}
+    base.update(kw)
+    return {h["name"]: h["share"] for h in heirs(base)}
+
+
+def test_christian_widow_third_children_equal():
+    # s.33(a) + s.37: widow 1/3, two children 1/3 each; daughter equal to son
+    assert _c(spouse="Mary", children=[P("John", "M"), P("Ann", "F")]) == {"Mary": F(1, 3), "John": F(1, 3), "Ann": F(1, 3)}
+
+
+def test_christian_mixed_degree_per_branch():
+    # s.40: son alive, predeceased daughter with two children -> branches 1/2 each of 2/3
+    got = _c(spouse="Mary", children=[P("John", "M"), P("Ann", "F", alive=False, spouse="Tom", children=[P("Leo", "M"), P("Zoe", "F")])])
+    assert got == {"Mary": F(1, 3), "John": F(1, 3), "Leo": F(1, 6), "Zoe": F(1, 6)}, got   # son-in-law Tom takes nothing
+
+
+def test_christian_only_grandchildren_per_head():
+    # s.38: all children dead -> grandchildren equally, not per branch (1 + 2 grandchildren -> 1/3 each)
+    got = _c(children=[P("A", "M", alive=False, children=[P("g1", "M")]), P("B", "F", alive=False, children=[P("g2", "F"), P("g3", "M")])])
+    assert got == {"g1": F(1, 3), "g2": F(1, 3), "g3": F(1, 3)}, got
+
+
+def test_other_laws_explain_why():
+    for rel, word in (("muslim", "agricultural"), ("parsi", "Parsi"), ("other", "revenue office")):
+        try:
+            heirs({"sex": "M", "religion": rel, "children": [P("x", "M")]})
+            raise AssertionError(rel)
+        except NeedsReview as e:
+            assert word in str(e), (rel, e)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

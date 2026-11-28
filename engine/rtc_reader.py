@@ -49,17 +49,35 @@ def latin(s):
     return "".join(out)
 
 
+def _skew(grey):
+    """Angle that makes text rows sharpest: row-darkness variance over -5..+5 degrees (Pillow only, no numpy).
+    Phone photos are tilted a few degrees, which breaks matching labels to values by position."""
+    from PIL import Image, ImageOps
+    th = ImageOps.invert(grey.resize((500, int(grey.height * 500 / grey.width))))
+
+    def sharp(a):
+        rows = list(th.rotate(a, Image.BILINEAR).resize((1, th.height), Image.BOX).getdata())
+        m = sum(rows) / len(rows)
+        return sum((r - m) ** 2 for r in rows)
+    best = max((x / 4 for x in range(-20, 21)), key=sharp)
+    return best
+
+
 def _prep(path, min_width=2400):
-    """Phone photos are small: enlarge to ~2400 px wide, greyscale, autocontrast (MR recall 0.35 -> 0.55 on
-    the synthetic set; sharpening and binarising did not help). Needs Pillow; without it, OCR the original."""
+    """Straighten, enlarge to ~2400 px wide, greyscale, autocontrast. Enlarging lifted MR recall 0.35 -> 0.55 on the
+    synthetic set; sharpening and binarising did not help. Needs Pillow; without it, OCR the original."""
     try:
         from PIL import Image, ImageOps
     except ImportError:
         return path, None
-    im = Image.open(path)
-    if im.width >= min_width:
+    im = ImageOps.grayscale(Image.open(path))
+    angle = _skew(im)
+    if im.width >= min_width and abs(angle) < 0.25:
         return path, None
-    im = ImageOps.autocontrast(ImageOps.grayscale(im).resize((min_width, int(im.height * min_width / im.width)), Image.LANCZOS), cutoff=1)
+    if abs(angle) >= 0.25:
+        im = im.rotate(angle, Image.BICUBIC, expand=True, fillcolor=255)
+    w = max(min_width, im.width)
+    im = ImageOps.autocontrast(im.resize((w, int(im.height * w / im.width)), Image.LANCZOS), cutoff=1)
     tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False, dir=os.path.dirname(os.path.abspath(path)))
     im.save(tmp.name)
     return tmp.name, tmp.name
@@ -74,9 +92,9 @@ def squash(s):
     return re.sub(r"(.)\1+", r"\1", re.sub(r"[^a-z]", "", s))
 
 
-def ocr(path):
-    """Tesseract TSV -> list of words with boxes."""
-    src, tmp = _prep(path)
+def ocr(path, prep=True):
+    """Tesseract TSV -> list of words with boxes (in the prepared image's coordinates)."""
+    src, tmp = _prep(path) if prep else (path, None)
     try:
         tsv = subprocess.run(["tesseract", src, "-", "-l", "kan+eng", "--psm", "11", "tsv"],
                              capture_output=True, text=True, check=True).stdout
@@ -231,18 +249,16 @@ def _line_after(path, words, label, scale):
 
 
 def read(path, db=None):
-    words = ocr(path)
-    f = parse(words)
-    scale = 1.0
+    src, tmp = _prep(path)  # straightened + enlarged once; OCR and the second-pass crops both use it
     try:
-        from PIL import Image
-        w = Image.open(path).width
-        scale = max(w, 2400) / w
-    except ImportError:
-        pass
-    for key, label in (("village", "ಗ್ರಾಮ"), ("hobli", "ಹೋಬಳಿ"), ("taluk", "ತಾಲ್ಲೂಕು")):
-        if not f[key]:
-            f[key] = _line_after(path, [w for w in words if w["y"] < 0.12 * max(v["y"] + v["h"] for v in words)], label, scale)
+        words = ocr(src, prep=False)
+        f = parse(words)
+        for key, label in (("village", "ಗ್ರಾಮ"), ("hobli", "ಹೋಬಳಿ"), ("taluk", "ತಾಲ್ಲೂಕು")):
+            if not f[key] and words:
+                f[key] = _line_after(src, [w for w in words if w["y"] < 0.12 * max(v["y"] + v["h"] for v in words)], label, 1.0)
+    finally:
+        if tmp:
+            os.remove(tmp)
     f["candidates"] = locate(f, db) if db else None
     f["tier"] = 1
     f["needs_tier2"] = not (f["village"] and f["survey"])

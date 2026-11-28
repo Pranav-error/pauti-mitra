@@ -2,7 +2,7 @@
 
 Sections: land and current owners, family tree drawing, affidavit DRAFT for the family tree certificate,
 heirs and shares (from heirs.py: code decides), blockers (from blockers.py), document checklist,
-Aadhaar OTP-day list, and a separate consent page for any daughter giving up her share.
+Aadhaar OTP-day list, and a page for any heir who wants to give up a share (release deed, after the transfer).
 
 case = {
   "deceased": {"name", "sex": "M"|"F", "date_of_death"}, "religion", "will", "ancestral", "dispute",
@@ -103,6 +103,19 @@ def _members(case):
     return rows
 
 
+def guntas(extent):
+    """Bhoomi extent 'A.G.a' (acres.guntas.annas) -> guntas. 1 acre = 40 guntas, 1 gunta = 16 annas."""
+    try:
+        a, g, an = (str(extent).split(".") + ["0", "0"])[:3]
+        return int(a) * 40 + int(g) + int(an) / 16
+    except ValueError:
+        return None
+
+
+def area(gu):
+    return f"{int(gu // 40)} ಎಕರೆ {gu % 40:.1f} ಗುಂಟೆ / {int(gu // 40)} ac {gu % 40:.1f} gu"
+
+
 def render(case):
     d, land = case["deceased"], case.get("land", {})
     try:
@@ -112,21 +125,28 @@ def render(case):
     members = _members(case)
     owners = "".join(f"<li>{e(o['name'])} — {e(o.get('extent', ''))}"
                      f"{' · ನ್ಯಾಯಾಲಯ ತಡೆ / court stay' if o.get('court_stay') == 'Yes' else ''}</li>" for o in land.get("owners", []))
+    import agent_match  # the deceased's own row on the RTC gives the area being inherited
+    row = agent_match.deceased_row(d["name"], land.get("owners", []))
+    total = guntas(row["extent"]) if row else None
     share_rows = "".join(f"<tr><td>{e(h['name'])}</td><td>{e(_rel_kn(h['relation']))}<br><small>{e(h['relation'])}</small></td>"
-                         f"<td><b>{h['share']}</b></td><td>{float(h['share']) * 100:.1f}%</td></tr>" for h in hs)
+                         f"<td><b>{h['share']}</b></td><td>{float(h['share']) * 100:.1f}%</td>"
+                         f"<td>{area(total * h['share']) if total else '—'}</td></tr>" for h in hs)
+    law = ("Indian Succession Act 1925, ss.33-40" if (case.get("religion") or "").lower() == "christian"
+           else "Hindu Succession Act, as amended 2005; daughters equal")
     block_rows = "".join(f"<tr><td>{STATUS_KN.get(b['status'], b['status'])} / {e(b['status'])}</td><td>{e(b['check'])}</td>"
                          f"<td>{e(b['detail'])}</td><td>{e(b.get('action', ''))}</td></tr>" for b in case.get("blockers", []))
     member_rows = "".join(f"<tr><td>{i}</td><td>{e(n)}</td><td>{e(r)}</td><td>{'ಜೀವಂತ / living' if a else 'ಮೃತ / deceased'}</td></tr>"
                           for i, (n, r, a) in enumerate(members, 1))
     otp_rows = "".join(f"<tr><td>{e(h['name'])}</td><td>☐</td><td>☐</td><td>☐</td></tr>" for h in hs)
     relinq = [h for h in hs if h["name"] in case.get("relinquish", [])]
-    consent = "".join(f"""<section class=page><h2>ಪಾಲು ಬಿಟ್ಟುಕೊಡುವ ಒಪ್ಪಿಗೆ — ಪ್ರತ್ಯೇಕವಾಗಿ / Consent to give up a share — taken separately</h2>
-<p>{e(h['name'])} ({e(_rel_kn(h['relation']))}) ಅವರ ಕಾನೂನು ಪಾಲು <b>{h['share']}</b>.
-ಈ ಪಾಲನ್ನು ಬಿಟ್ಟುಕೊಡುವ ನಿರ್ಧಾರವನ್ನು ಅವರು <b>ಕುಟುಂಬದ ಇತರರು ಇಲ್ಲದೆ</b> ಸ್ವತಃ ದೃಢೀಕರಿಸಬೇಕು.</p>
-<p><small>Her legal share is {h['share']}. She confirms this herself, in a separate call or visit, without other family members present.
-Nobody can give up her share on her behalf.</small></p>
-<p>ದೃಢೀಕರಣದ ದಿನಾಂಕ / Date confirmed: ________ &nbsp; ವಿಧಾನ / How (call/visit): ________ &nbsp; ಸಹಿ / Signature: ________</p></section>"""
-                      for h in relinq if h["relation"].startswith("daughter"))
+    consent = "".join(f"""<section class=page><h2>ಪಾಲು ಬಿಟ್ಟುಕೊಡುವುದು — ಆಕೆಯ ಸ್ವಂತ ನಿರ್ಧಾರ / Giving up a share: her own decision, later, in writing</h2>
+<p>{e(h['name'])} ({e(_rel_kn(h['relation']))}) ಅವರ ಕಾನೂನು ಪಾಲು <b>{h['share']}</b>. ಅವರ ಹೆಸರು <b>ಮೊದಲು ಆರ್‌ಟಿಸಿಗೆ ಸೇರುತ್ತದೆ</b>.
+ನಂತರ, ಅವರು ಸ್ವಇಚ್ಛೆಯಿಂದ ಬಯಸಿದರೆ ಮಾತ್ರ, ಉಪನೋಂದಣಾಧಿಕಾರಿ ಕಚೇರಿಯಲ್ಲಿ <b>ನೋಂದಾಯಿತ ಬಿಡುಗಡೆ ಪತ್ರ</b> ಮೂಲಕ ಬಿಟ್ಟುಕೊಡಬಹುದು.
+ಬಾಯಿಮಾತಿನ ಅಥವಾ ನೋಂದಣಿಯಾಗದ ಪತ್ರ ಮಾನ್ಯವಲ್ಲ. ಬೇರೆ ಯಾರೂ ಅವರ ಪರವಾಗಿ ಬಿಟ್ಟುಕೊಡಲು ಸಾಧ್ಯವಿಲ್ಲ.</p>
+<p><small>Her legal share is {h['share']}. Her name goes on the RTC first. Only an existing co-owner can give up a share, and only
+through a <b>registered release deed</b> at the Sub-Registrar; a spoken or unregistered promise does not count. Nobody can do it
+for her. She can decide this later, on her own, without the family present.</small></p></section>"""
+                      for h in relinq)
     review_html = f'<p class=warn>ಈ ಪ್ರಕರಣವನ್ನು ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲಿಸಬೇಕು / Revenue office must review: {e(review)}</p>' if review else ""
     return f"""<!doctype html><html lang=kn><meta charset=utf-8><title>Pauti Mitra — {e(d['name'])}</title><style>
 body{{font:14px 'Kannada Sangam MN','Noto Sans Kannada',sans-serif;margin:24px;color:#111}} h1{{font-size:22px}} h2{{font-size:17px;border-bottom:2px solid #333;padding-bottom:4px}}
@@ -138,12 +158,12 @@ table{{border-collapse:collapse;width:100%;margin:8px 0}} td,th{{border:1px soli
 ಜಮೀನು / Land: {e(land.get('village', ''))}, {e(land.get('place', ''))} ·
 ಸರ್ವೆ / Survey {e(str(land.get('survey', '')))} · ಹಿಸ್ಸಾ / Hissa {e(str(land.get('hissa', '')))}</p>
 <p>ಈಗಿನ ಆರ್‌ಟಿಸಿ ಮಾಲೀಕರು (ಭೂಮಿ) / Current RTC owners (Bhoomi, live):</p><ul>{owners or '<li>—</li>'}</ul>
-{review_html}{'<p class=warn>ಮೃತರ ಹೆಸರು ಈ ಆರ್‌ಟಿಸಿಯಲ್ಲಿ ಇಲ್ಲ / The deceased is not among these RTC owners: check the survey/hissa, or do the earlier pouthi first.</p>' if land.get('deceased_on_rtc') is False else ''}
+{review_html}{'<p class=warn>ಜಮೀನು ವಿವರ ಇನ್ನೂ ಭೂಮಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿಲ್ಲ / Land not yet checked on Bhoomi (website was down). Check before the visit.</p>' if land.get('checked') is False else ''}{'<p class=warn>ಮೃತರ ಹೆಸರು ಈ ಆರ್‌ಟಿಸಿಯಲ್ಲಿ ಇಲ್ಲ / The deceased is not among these RTC owners: check the survey/hissa, or do the earlier pouthi first.</p>' if land.get('deceased_on_rtc') is False else ''}
 
 <h2>1. ವಾರಸುದಾರರು ಮತ್ತು ಪಾಲು / Heirs and shares</h2>
-<p><small>Worked out by tested rules (Hindu Succession Act, as amended 2005; daughters equal). Every heir goes on the RTC jointly first;
+<p><small>Worked out by tested rules ({law}). Area = the deceased's extent on the RTC{(" (" + e(row["extent"]) + ")") if row else ""} × share, on paper only. Every heir goes on the RTC jointly first;
 dividing the land (partition, 11E sketch, podi) is a separate later step.</small></p>
-<table><tr><th>ಹೆಸರು / Name</th><th>ಸಂಬಂಧ / Relation</th><th>ಪಾಲು / Share</th><th></th></tr>{share_rows}</table>
+<table><tr><th>ಹೆಸರು / Name</th><th>ಸಂಬಂಧ / Relation</th><th>ಪಾಲು / Share</th><th></th><th>ಜಮೀನು / Area</th></tr>{share_rows}</table>
 
 <h2>2. ತಡೆಗಳು / Blockers on this land</h2>
 <table><tr><th>ಸ್ಥಿತಿ</th><th>Check</th><th>Detail</th><th>What to do</th></tr>{block_rows or '<tr><td colspan=4>—</td></tr>'}</table>
@@ -169,8 +189,18 @@ Every heir needs a working mobile linked to their Aadhaar, and must be reachable
 <p><small>I, {e(case.get('applicant') or '________')}, state that the members of the family of the late {e(d['name'])} are as below.
 No member has been left out, including married daughters.</small></p>
 <table><tr><th>#</th><th>ಹೆಸರು / Name</th><th>ಸಂಬಂಧ / Relation</th><th>ಸ್ಥಿತಿ / Status</th></tr>{member_rows}</table>
+<p class=warn>ಯಾವುದೇ ವಾರಸುದಾರರನ್ನು ಬಿಟ್ಟು ಸುಳ್ಳು ಪ್ರಮಾಣ ಪತ್ರ ನೀಡುವುದು ಕ್ರಿಮಿನಲ್ ಅಪರಾಧ. ಬಿಟ್ಟುಹೋದವರು ನಂತರ ದಾವೆ ಹೂಡಿ ಖಾತೆ ರದ್ದು ಮಾಡಿಸಬಹುದು. /
+Leaving out an heir in a sworn affidavit is a criminal offence, and the heir left out can later challenge and undo the transfer.</p>
 <p>ಸ್ಥಳ / Place: ________ &nbsp; ದಿನಾಂಕ / Date: ________ &nbsp; ಸಹಿ / Signature: ________</p></section>
 {consent}
+<section class=page><h2>7. ಮುಂದಿನ ಹಂತಗಳು ಮತ್ತು ಈ ಪತ್ರದ ಮಿತಿ / What happens next, and what this pack does not do</h2>
+<ol><li>ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ಭೇಟಿ, ಎಲ್ಲಾ ವಾರಸುದಾರರ OTP / Village officer's visit; every heir does the OTPs.</li>
+<li>MR ಸಂಖ್ಯೆ ಸಿಗುತ್ತದೆ; ಆಕ್ಷೇಪಣೆಗೆ ನೋಟಿಸ್ ಅವಧಿ ಇರುತ್ತದೆ / You get an MR number; there is a notice period for objections.</li>
+<li>ಹೊಸ ಆರ್‌ಟಿಸಿಯಲ್ಲಿ ಎಲ್ಲಾ ವಾರಸುದಾರರು ಜಂಟಿಯಾಗಿ / New RTC with all heirs as joint owners.</li>
+<li>ಜಮೀನು ಹಂಚಿಕೆ ಬೇಕಾದರೆ: ನೋಂದಾಯಿತ ವಿಭಾಗ ಪತ್ರ (ಉಪನೋಂದಣಾಧಿಕಾರಿ) ಮತ್ತು 11E ನಕ್ಷೆ / podi. ಇದು ಪ್ರತ್ಯೇಕ ಕೆಲಸ. /
+Dividing the land is a separate step: a registered partition deed at the Sub-Registrar, then the 11E sketch / podi.</li></ol>
+<p><b>ಈ ಪತ್ರ ಕಾನೂನು ತೀರ್ಮಾನವಲ್ಲ / This pack is not a legal decision.</b> The revenue office decides. Not covered here:
+a will, ancestral (joint family) land, disputes, Muslim and Parsi owners, dividing the land. Those cases are sent to the revenue office with the reason.</p></section>
 </html>"""
 
 
@@ -200,6 +230,6 @@ if __name__ == "__main__":
                      "owners": [{"name": "ರಾಮಪ್ಪ ಬಿನ್ ಲೇ ಚನ್ನಪ್ಪ", "extent": "2.30.0"}]},
             "blockers": [{"check": "Pending revenue court case", "status": "green", "detail": "no active case", "action": ""}]}
     page = render(demo)
-    for must in ("ಕಾವ್ಯ", "1/4", "1/12", "ಕರಡು", "ವಂಶವೃಕ್ಷ", "<svg", "ಪ್ರತ್ಯೇಕವಾಗಿ"):
+    for must in ("ಕಾವ್ಯ", "1/4", "1/12", "ಕರಡು", "ವಂಶವೃಕ್ಷ", "<svg", "ನೋಂದಾಯಿತ ಬಿಡುಗಡೆ ಪತ್ರ", "0 ಎಕರೆ 27.5 ಗುಂಟೆ"):
         assert must in page, must
     print(write(demo, os.path.expanduser("~/Documents/tech4bharat/demo-pack.pdf")))

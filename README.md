@@ -126,10 +126,12 @@ Shortlisted for the Tech4Bharat 2026 prototype round. Building now.
 
 | Part | State |
 |---|---|
-| Heir rules engine | built, 7 tests (`python3 engine/test_heirs.py`) |
+| Heir rules engine | built, 11 tests (`python3 engine/test_heirs.py`): Hindu Succession Act; Indian Succession Act for Christians; other cases to the revenue office with the reason |
 | Blocker check (pending cases, mutations, e-Pouthi) | built, live against e-Chawadi; needs the survey index (`PAUTI_DB`), not in this repo |
 | Sarvam API | key verified |
 | RTC reader | built; Tesseract vs Sarvam on 40 real RTCs in [`docs/karnataka-system.md`](docs/karnataka-system.md) |
-| Agent + papers | built, text chat in Kannada; offline test `engine/test_agent.py` (fake Bhoomi record, no real people) |
+| Agent + papers | built, text chat in Kannada; consent first, delete on request, code-written read-back before papers, demo mode with a made-up record (`PAUTI_DEMO=1`); offline test `engine/test_agent.py` (fake Bhoomi record, no real people) |
 | Kannada voice | built: voice note in, spoken reply out (`engine/voice.py`). Speak-and-transcribe round trip on 10 lines: 93% character match, all names exact; numbers come back as words, the agent converts them |
 | WhatsApp, operator app | not started |
+
+Hard questions (trust, law, privacy, cost, limits) and our answers with evidence: [`docs/hard-questions.md`](docs/hard-questions.md).

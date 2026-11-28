@@ -1,4 +1,4 @@
-"""Heir rules engine: who inherits a Hindu owner's land, and what share.
+"""Heir rules engine: who inherits an owner's land, and what share (Hindu Succession Act; Indian Succession Act for Christians).
 
 Code decides, the LLM only explains. Covers the common case (Hindu Succession Act 1956, as amended 2005):
   - male owner, no will: Class I heirs, s.8 + s.10 Rules 1-4
@@ -79,14 +79,72 @@ def _daughter_branch(p, path):
     return _split(units) if units else {}
 
 
+REVIEW_WHY = {
+    "muslim": ("Muslim owner of agricultural land: the Shariat Act 1937 (s.2) leaves agricultural land out, and we found "
+               "no Karnataka amendment bringing it in (Madras and Kerala made one). Which rule applies is for the revenue office."),
+    "parsi": "Parsi owner: Indian Succession Act ss.50-56, not built.",
+    "other": "religion not recorded or not covered: the revenue office decides which law applies.",
+}
+
+
+def _branch_isa(p, path):
+    """Indian Succession Act s.40(2): a predeceased descendant's share goes to their own descendants the same way."""
+    units = []
+    for c in p.get("children", []):
+        cpath = path + [CHILD[c["sex"]]]
+        if c["alive"]:
+            units.append({c["name"]: (_label(cpath), Fraction(1))})
+        elif _alive_descendants(c):
+            units.append(_branch_isa(c, cpath))
+    return _split(units)
+
+
+def _living_by_degree(children, depth=1, out=None):
+    out = {} if out is None else out
+    for c in children:
+        if c["alive"]:
+            out.setdefault(depth, []).append(c)
+        else:
+            _living_by_degree(c.get("children", []), depth + 1, out)  # a living person's descendants never inherit here
+    return out
+
+
+def _christian(case):
+    """Indian Succession Act 1925, Part V ch. II (Christians and others outside the Hindu/Muslim/Parsi laws).
+    s.33(a)/s.35: spouse takes 1/3 when lineal descendants survive; ss.36-40 divide the other 2/3.
+    s.37-39: all living descendants in the same degree -> equal shares. s.40: mixed degrees -> per branch.
+    s.33A does not apply to Indian Christians (s.33A(5)). No descendants: kindred rules (s.42+), not built."""
+    by_degree = _living_by_degree(case.get("children", []))
+    if not by_degree:
+        raise NeedsReview("Christian owner with no living descendants: kindred rules (ss.33(b), 41-48) apply")
+    if len(by_degree) == 1:   # ss.37-39: per head
+        (depth, people), = by_degree.items()
+        rel = {1: "", 2: "grandchild: ", 3: "great-grandchild: "}.get(depth, "descendant: ")
+        desc = _split([{c["name"]: (rel + CHILD[c["sex"]], Fraction(1))} for c in people])
+    else:                     # s.40: per branch from the children
+        desc = _branch_isa({"children": case.get("children", [])}, [])
+    spouse = case.get("spouse")
+    rel = "widow" if case["sex"] == "M" else "husband"
+    out = {n: (r, f * (Fraction(2, 3) if spouse else 1)) for n, (r, f) in desc.items()}
+    if spouse:
+        out[spouse] = (rel, Fraction(1, 3))
+    return [{"name": n, "relation": r, "share": f} for n, (r, f) in out.items()]
+
+
 def heirs(case):
     """Return [{"name", "relation", "share"}] with shares as Fractions summing to 1, or raise NeedsReview."""
-    if case.get("religion", "hindu").lower() not in COVERED:
-        raise NeedsReview("not covered by the Hindu Succession Act; different personal law")
-    for flag, why in (("will", "a will exists"), ("ancestral", "ancestral/coparcenary property (s.6)"),
-                      ("dispute", "family dispute or court case")):
+    religion = (case.get("religion") or "hindu").lower()
+    for flag, why in (("will", "a will exists: the will decides, after probate or the office's check"),
+                      ("dispute", "family dispute or court case: the revenue court decides")):
         if case.get(flag):
             raise NeedsReview(why)
+    if religion == "christian":
+        return _christian(case)
+    if religion not in COVERED:
+        raise NeedsReview(REVIEW_WHY.get(religion, REVIEW_WHY["other"]))
+    if case.get("ancestral"):
+        raise NeedsReview("ancestral (joint family) land: s.6 notional partition first; daughters are coparceners "
+                          "(Vineeta Sharma, 2020). Needs the full coparcenary, so the revenue office works it out")
 
     units = []
     if case["sex"] == "M":

@@ -15,9 +15,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent  # noqa: E402  (also loads .env)
 
-STT_MODEL, TTS_MODEL = "saaras:v3", "bulbul:v4-flash"
+STT_MODEL, TTS_MODEL = "saaras:v4", "bulbul:v4-flash"
 VOICE = "chaitra_kn_conversation"   # the agent's voice
 CALLER = "chetan_kn_conversation"   # only for --roundtrip test audio
+KEYTERMS = ["ಹಿಸ್ಸಾ", "ಸರ್ವೆ ನಂಬರ್", "ಪೌತಿ", "ಖಾತೆ", "ಆರ್‌ಟಿಸಿ", "ವಿಲ್", "ಗ್ರಾಮ"]  # domain words Sarvam should expect
 MAX_CHARS = 450                      # ponytail: per-request TTS chunk; raise if Sarvam's limit allows
 
 
@@ -29,7 +30,7 @@ def client():
 def stt(c, path):
     with open(path, "rb") as f:
         r = c.speech_to_text.transcribe(file=(os.path.basename(path), f.read()), model=STT_MODEL,
-                                        mode="transcribe", language_code="kn-IN")
+                                        mode="transcribe", language_code="kn-IN", **({"keyterms": KEYTERMS} if KEYTERMS else {}))
     return r.transcript
 
 
