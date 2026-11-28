@@ -10,18 +10,12 @@ Needs SARVAM_API_KEY (.env) and PAUTI_DB (survey index).
 import json
 import os
 import sys
-import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import agent_match  # noqa: E402
-import bhoomi  # noqa: E402
-import blockers as blockers_mod  # noqa: E402
-import heirs as heirs_mod  # noqa: E402
-import papers  # noqa: E402
-import rtc_reader  # noqa: E402
 
 for line in (HERE.parent / ".env").read_text().splitlines() if (HERE.parent / ".env").exists() else []:
     k, _, v = line.partition("=")
@@ -62,6 +56,7 @@ Rules:
 - Before make_papers: call read_back, say its say_kn, and wait. Call confirm_details only after they say yes. make_papers refuses until then.
 - If find_land fails because the website is down, carry on with the family details; papers can be made with the land marked "not yet checked".
 - If the family asks how their transfer is going (after the visit), call track_transfer and say its say_kn.
+- If the family wants the village officer to visit, call request_visit.
 - When heirs and land are known, call make_papers and tell them what is in the pack (heirs, family tree drawing, affidavit draft, checklist, OTP-day list).
 """
 
@@ -106,14 +101,12 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "track_transfer", "description": "After the officer's visit: where is the transfer now (not started, in progress, done, or someone else's transfer pending).",
      "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "request_visit", "description": "The family wants the village officer to visit: put this case on the officer's work-list.",
+     "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "make_papers", "description": "Make the PDF pack for the family.",
      "parameters": {"type": "object", "properties": {}}}},
 ]
-
-
-def _norm_person(p):
-    return {"name": p.get("name", ""), "sex": p.get("sex", "M"), "alive": bool(p.get("alive", True)),
-            "spouse": p.get("spouse"), "children": [_norm_person(c) for c in p.get("children", []) or []]}
+TOOL_NAMES = {t["function"]["name"] for t in TOOLS}
 
 
 def owner_match(name, owners):
@@ -124,164 +117,54 @@ def owner_match(name, owners):
 from server.say import CHECK_KN, STATUS_SAY, say_blockers, say_heirs  # noqa: E402,F401
 
 
-class Case:
-    def __init__(self, cid):
-        self.path = CASES / f"{cid}.json"
-        self.d = json.loads(self.path.read_text()) if self.path.exists() else {"id": cid, "land": {}, "blockers": []}
+class AgentTools:
+    """The model's tools, each one a CaseService call: the server's gates apply to the agent too."""
+    def __init__(self, service, case_id, actor):
+        self.service, self.case_id, self.actor = service, case_id, actor
+        self.usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
 
-    def save(self):
-        if not self.d.get("consent"):
-            return  # nothing is written to disk without consent
-        CASES.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.d, ensure_ascii=False, indent=1))
+    def _do(self, name, **a):
+        return getattr(self.service, name)(self.actor, self.case_id, **a)
 
-    # ---- tools ----
     def record_consent(self, given):
-        self.d["consent"] = bool(given)
-        return {"saved": bool(given)}
-
-    def confirm_details(self):
-        if not self.d.get("read_back_done"):
-            return {"error": "call read_back first and say its say_kn to the family"}
-        self.d["confirmed"] = True
-        return {"confirmed": True}
-
-    def forget_case(self):
-        for f in (self.path, CASES / f"{self.d['id']}-pack.pdf"):
-            f.unlink(missing_ok=True)
-        self.d = {"id": self.d["id"], "consent": False, "land": {}, "blockers": []}
-        return {"deleted": True}
+        return self._do("consent", given=given)
 
     def record_family(self, **a):
-        if not self.d.get("consent"):
-            return {"error": "no consent yet: ask first (record_consent)"}
-        self.d["confirmed"] = self.d["read_back_done"] = False  # any change needs a fresh read-back
-        d = self.d
-        d["deceased"] = {"name": a["deceased_name"], "sex": a["deceased_sex"], "date_of_death": a.get("date_of_death")}
-        for k in ("religion", "will", "dispute", "ancestral", "spouse", "mother", "applicant"):
-            if k in a:
-                d[k] = a[k]
-        if "children" in a:
-            d["children"] = [_norm_person(c) for c in a["children"]]
-        if "relinquish" in a:
-            d["relinquish"] = a["relinquish"]
-        return {"saved": True, "children": len(d.get("children", []))}
+        return self._do("record_family", draft_id=None, **a)
 
     def find_land(self, village, survey, hissa=None, place=None):
-        survey = str(survey).strip()
-        if os.environ.get("PAUTI_DEMO"):  # made-up record for demos: never show a real owner as "deceased"
-            dead = (self.d.get("deceased") or {}).get("name", "ಮಾಲೀಕ")
-            owners = [{"name": f"{dead} (ಮಾದರಿ / DEMO)", "extent": "2.30.0", "court_stay": "No"}]
-            self.d["land"] = {"village": village, "place": "DEMO RECORD, not real", "survey": survey, "hissa": hissa or "1",
-                              "owners": owners, "deceased_on_rtc": True, "demo": True}
-            return {"found": True, "village": village, "survey": survey, "hissa": hissa or "1", "owners": owners, "deceased_on_rtc": True}
-        cands = rtc_reader.locate({"village": village, "survey": survey}, DB) or []
-        want = {rtc_reader.squash(village), rtc_reader.squash(rtc_reader.latin(village))}
-        exact = [c for c in cands if rtc_reader.squash(c["village"]) in want]
-        cands = exact or cands[:1]  # same name only; a fuzzy look-alike is never offered as a second choice
-        if not cands:
-            return {"found": False, "say": "village + survey number not found; ask to repeat the village name or survey number"}
-        if len(cands) > 1:
-            for c in cands:
-                c["place"] = bhoomi.place_name(c["dist"], c["taluk"])
-            if place:
-                import difflib
-                pick = difflib.get_close_matches(place.lower(), [c["place"].lower() for c in cands], n=1, cutoff=0.3)
-                cands = [c for c in cands if pick and c["place"].lower() == pick[0]] or cands
-            if len(cands) > 1:
-                return {"found": False, "need_place": [c["place"] for c in cands],
-                        "say": "several villages have this name; ask which district/taluk, then call again with place"}
-        c = cands[0]
-        try:
-            f = bhoomi.open_survey(c["dist"], c["taluk"], c["hobli"], c["vlg"], survey)
-            sur, hs = bhoomi.hissas(f)
-        except OSError:
-            self.d["land"] = {**c, "survey": survey, "hissa": hissa, "checked": False}
-            return {"found": False, "website_down": True,
-                    "say": "Bhoomi is not answering. Carry on; the land will be marked 'not yet checked' and can be checked later."}
-        if not hs:
-            return {"found": False, "say": "Bhoomi has no RTC for this survey number"}
-        pick = next((v for v, label in hs if hissa and label == str(hissa).strip()), None)
-        if not pick and len(hs) > 1:
-            self.d["land"] = {}
-            return {"found": False, "village": c["village"], "need_hissa": [label for _, label in hs],
-                    "say": "ask which hissa, then call find_land again with hissa"}
-        pick = pick or hs[0][0]
-        info = bhoomi.owners(f, pick)
-        c.setdefault("place", bhoomi.place_name(c["dist"], c["taluk"]))
-        dead = (self.d.get("deceased") or {}).get("name")
-        on_rtc = owner_match(dead, info["owners"]) if dead else None
-        self.d["land"] = {**c, "survey": survey, "surnoc": sur, "hissa": dict(hs)[pick], "deceased_on_rtc": on_rtc, **info}
-        out = {"found": True, "village": c["village"], "place": c["place"], "survey": survey, "hissa": dict(hs)[pick],
-               "owners": info["owners"], "ongoing_mutation": info["ongoing_mutation"], "deceased_on_rtc": on_rtc}
-        if on_rtc is False:
-            out["say"] = ("the person who died is NOT among the RTC owners. Pouthi needs them on the RTC. Read out the owner "
-                          "names and ask: wrong survey/hissa, a different spelling, or was the land never moved into their name "
-                          "(then the older pouthi must be done first)")
-        return out
+        return self._do("find_land", village=village, survey=survey, hissa=hissa, place=place)
 
     def check_blockers(self):
-        L = self.d.get("land", {})
-        if L.get("demo"):
-            self.d["blockers"] = [{"check": "Pending revenue court case", "status": "green", "detail": "no active case (demo record)", "action": ""}]
-            return {"blockers": self.d["blockers"], "say_kn": say_blockers(self.d["blockers"])}
-        if not L.get("vlg"):
-            return {"error": "find_land first"}
-        loc = {"dist": L["dist"], "taluk": L["taluk"], "hobli": L["hobli"], "village_code": f"{L['lgd']}_{L['vlg']}", "survey": L["survey"]}
-        self.d["blockers"] = blockers_mod.blockers(loc)
-        return {"blockers": self.d["blockers"], "say_kn": say_blockers(self.d["blockers"])}
+        return self._do("check_blockers")
 
     def compute_heirs(self):
-        if "deceased" not in self.d:
-            return {"error": "record_family first"}
-        try:
-            hs = papers.heirs_for(self.d)
-        except heirs_mod.NeedsReview as e:
-            return {"needs_review": str(e), "say": "the revenue office must decide this case"}
-        return {"heirs": [{"name": h["name"], "relation": h["relation"], "share": str(h["share"]),
-                           "percent": round(float(h["share"]) * 100, 1)} for h in hs],
-                "say_kn": say_heirs(hs, self.d.get("relinquish", []))}
+        return self._do("compute_heirs")
 
     def read_back(self):
-        d, L = self.d.get("deceased", {}), self.d.get("land", {})
-        try:
-            heirs_txt = say_heirs(papers.heirs_for(self.d), self.d.get("relinquish", []))
-        except heirs_mod.NeedsReview:
-            heirs_txt = "ವಾರಸುದಾರರನ್ನು ಕಂದಾಯ ಕಚೇರಿ ತೀರ್ಮಾನಿಸುತ್ತದೆ."
-        self.d["read_back_done"] = True
-        return {"say_kn": f"ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ. ತೀರಿಕೊಂಡವರು: {d.get('name')}. {heirs_txt} ಜಮೀನು: {L.get('village', '?')} ಗ್ರಾಮ, "
-                          f"ಸರ್ವೆ ನಂಬರ್ {L.get('survey', '?')}, ಹಿಸ್ಸಾ {L.get('hissa') or '?'}. ಇದು ಸರಿಯೇ?"}
+        return self._do("read_back")
 
-    def track_transfer(self):
-        """After the visit: not_started / in_progress / other_transfer / done, from live Bhoomi + e-Chawadi."""
-        import tracker
-        L = self.d.get("land", {})
-        if L.get("demo"):
-            return {"stage": "not_started", "say_kn": tracker.SAY["not_started"], "detail": "demo record"}
-        if not L.get("vlg"):
-            return {"error": "find_land first"}
-        try:
-            r = tracker.track(self.d)
-        except OSError:
-            return {"stage": "unknown", "say_kn": "ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ನೋಡುತ್ತೇವೆ."}
-        self.d["tracking"] = r
-        return r
+    def confirm_details(self):
+        return self._do("confirm")
 
     def make_papers(self):
-        if "deceased" not in self.d:
-            return {"error": "record_family first"}
-        if not self.d.get("confirmed"):
-            return {"error": "read back the names and land details and get a yes, then call confirm_details"}
-        out = CASES / f"{self.d['id']}-pack.pdf"
-        papers.write(self.d, str(out))
-        return {"pdf": str(out)}
+        return self._do("make_papers")
+
+    def track_transfer(self):
+        return self._do("track")
+
+    def forget_case(self):
+        return self._do("forget")
+
+    def request_visit(self):
+        return self._do("request_visit")
 
 
-def chat(case, messages, client, log=print):
+def chat(tools, messages, client, log=print):
     """Run the model until it answers the user (resolving tool calls on the way)."""
     for _ in range(8):
         r = client.chat.completions(model="sarvam-105b", reasoning_effort="low", max_tokens=4000, tools=TOOLS, messages=messages)
-        u = case.d.setdefault("usage", {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0})
+        u = tools.usage
         u["calls"] += 1
         u["prompt_tokens"] += getattr(r.usage, "prompt_tokens", 0) or 0
         u["completion_tokens"] += getattr(r.usage, "completion_tokens", 0) or 0
@@ -295,24 +178,41 @@ def chat(case, messages, client, log=print):
         for t in calls:
             args = json.loads(t.function.arguments or "{}")
             log(f"  [tool] {t.function.name} {json.dumps(args, ensure_ascii=False)[:200]}")
+            fn = getattr(tools, t.function.name, None) if t.function.name in TOOL_NAMES else None
             try:
-                res = getattr(case, t.function.name)(**args)
+                res = fn(**args) if fn else {"error": f"no tool {t.function.name}"}
             except Exception as e:  # noqa: BLE001 - tell the model, keep the conversation going
                 res = {"error": f"{type(e).__name__}: {e}"}
-            case.save()
             log(f"  [result] {json.dumps(res, ensure_ascii=False, default=str)[:300]}")
             messages.append({"role": "tool", "tool_call_id": t.id, "content": json.dumps(res, ensure_ascii=False, default=str)})
     return "(too many tool steps)"
 
 
+def cli_service():
+    """CaseService for the terminal: local SQLite file, demo data when PAUTI_DEMO=1."""
+    from cryptography.fernet import Fernet
+    from server import db
+    from server.adapters import build
+    from server.cases import CaseService
+    from server.config import load_settings
+    os.environ.setdefault("PAUTI_SECRET", "cli-only")
+    os.environ.setdefault("PAUTI_FERNET_KEY", Fernet.generate_key().decode())
+    os.environ.setdefault("PAUTI_ADAPTERS", "demo" if os.environ.get("PAUTI_DEMO") else "public")
+    os.environ.setdefault("SURVEY_DB", DB)
+    os.environ.setdefault("PAUTI_FILES", str(CASES))
+    s = load_settings()
+    return CaseService(db.connect(os.environ.get("DATABASE_URL", "sqlite:///agent-cli.db")), build(s), s)
+
+
 def main():
     from sarvamai import SarvamAI
     client = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
-    case = Case(time.strftime("case-%Y%m%d-%H%M%S"))
+    svc = cli_service()
+    tools = AgentTools(svc, svc.create("cli:terminal")["id"], "cli:terminal")
     messages = [{"role": "system", "content": SYSTEM}]
     script = Path(sys.argv[sys.argv.index("--script") + 1]).read_text().splitlines() if "--script" in sys.argv else None
     turns = iter(script) if script else None
-    print("Pauti Mitra (case", case.d["id"], ")")
+    print("Pauti Mitra (case", tools.case_id, ")")
     while True:
         try:
             user = next(turns) if turns else input("\nನೀವು: ")
@@ -323,9 +223,8 @@ def main():
         if turns:
             print(f"\nನೀವು: {user}")
         messages.append({"role": "user", "content": user})
-        print("\nಪೌತಿ ಮಿತ್ರ:", chat(case, messages, client))
-    case.save()
-    print("\ncase file:", case.path)
+        print("\nಪೌತಿ ಮಿತ್ರ:", chat(tools, messages, client))
+    print("\nusage:", tools.usage)
 
 
 if __name__ == "__main__":
