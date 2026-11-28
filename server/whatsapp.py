@@ -1,0 +1,184 @@
+"""WhatsApp channel (Meta Cloud API) on the main server: voice note or text in, Kannada text + speech out, then the PDF once.
+
+Webhook: GET /webhook (Meta's verify handshake), POST /webhook (signature check, queue, 200 at once).
+The phone number is kept only as a salted hash (lookup) and Fernet-encrypted (replies). Never in clear, never in a file name.
+"""
+import hashlib
+import hmac
+import json
+import os
+import queue
+import threading
+import urllib.request
+import uuid
+
+import sqlalchemy as sa
+from cryptography.fernet import Fernet
+from fastapi import Request, Response
+
+import agent
+import voice
+from server import db
+from server.cases import CaseNotFound
+
+SORRY = "ಕ್ಷಮಿಸಿ, ತಾಂತ್ರಿಕ ತೊಂದರೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ. / Sorry, a technical problem. Please try again shortly."
+ONLY = "ದಯವಿಟ್ಟು ಧ್ವನಿ ಸಂದೇಶ ಅಥವಾ ಪಠ್ಯ ಕಳುಹಿಸಿ. / Please send a voice note or text."
+
+
+class Graph:
+    def __init__(self, token, phone_id, version=os.environ.get("WA_GRAPH", "v23.0")):
+        self.token, self.phone_id, self.base = token, phone_id, f"https://graph.facebook.com/{version}"
+
+    def _call(self, path, data=None, ctype="application/json"):
+        req = urllib.request.Request(f"{self.base}/{path}", data=data, headers={
+            "Authorization": f"Bearer {self.token}", **({"Content-Type": ctype} if data else {})})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+
+    def download_media(self, media_id):
+        req = urllib.request.Request(self._call(media_id)["url"], headers={"Authorization": f"Bearer {self.token}"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read()
+
+    def upload_media(self, data, mime, filename):
+        b = uuid.uuid4().hex
+        body = (f"--{b}\r\nContent-Disposition: form-data; name=\"messaging_product\"\r\n\r\nwhatsapp\r\n"
+                f"--{b}\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\n{mime}\r\n"
+                f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\nContent-Type: {mime}\r\n\r\n").encode()
+        return self._call(f"{self.phone_id}/media", body + data + f"\r\n--{b}--\r\n".encode(), f"multipart/form-data; boundary={b}")["id"]
+
+    def send(self, to, kind, payload):
+        msg = {"messaging_product": "whatsapp", "to": to, "type": kind, kind: payload}
+        return self._call(f"{self.phone_id}/messages", json.dumps(msg).encode())
+
+
+class WhatsAppMessaging:
+    """Messaging port over WhatsApp (used by the tracking job's alerts)."""
+    def __init__(self, graph):
+        self.g = graph
+
+    def send_text(self, to, text):
+        self.g.send(to, "text", {"body": text})
+
+    def send_file(self, to, data, mime, filename):
+        self.g.send(to, "document", {"id": self.g.upload_media(data, mime, filename), "filename": filename})
+
+
+def sender_hash(settings, wa_id):
+    return hashlib.sha256((settings.wa_app_secret + wa_id).encode()).hexdigest()[:16]
+
+
+def phone_of(settings, enc):
+    return Fernet(settings.fernet_key.encode()).decrypt(enc).decode()
+
+
+def _conversation(service, settings, wa_id):
+    """Find this sender's conversation, or start one with a new case. Returns (conv_id, case_id, messages, pack_sent)."""
+    h = sender_hash(settings, wa_id)
+    with service.engine.connect() as c:
+        r = c.execute(sa.select(db.conversations).where(db.conversations.c.sender_hash == h)).mappings().first()
+    if r and r["case_id"]:
+        return r["id"], r["case_id"], list(r["messages"] or []), r["pack_sent"]
+    cid = service.create(f"wa:{h}")["id"]
+    msgs = [{"role": "system", "content": agent.SYSTEM}]
+    vals = dict(case_id=cid, messages=msgs, pack_sent=False, updated_at=db.now(),
+                phone_enc=Fernet(settings.fernet_key.encode()).encrypt(wa_id.encode()))
+    with service.engine.begin() as c:
+        if r:
+            c.execute(db.conversations.update().where(db.conversations.c.id == r["id"]).values(**vals))
+            conv = r["id"]
+        else:
+            conv = c.execute(db.conversations.insert().values(sender_hash=h, channel="whatsapp", **vals)).inserted_primary_key[0]
+    return conv, cid, msgs, False
+
+
+def handle_message(service, settings, graph, wa_id, msg, sarvam, chat=agent.chat):
+    kind = msg.get("type")
+    if kind not in ("audio", "text"):
+        return graph.send(wa_id, "text", {"body": ONLY})
+    conv, cid, messages, pack_sent = _conversation(service, settings, wa_id)
+    h = sender_hash(settings, wa_id)
+    if kind == "audio":
+        tmp = os.path.join(settings.files_dir, f"wa-{h}-{uuid.uuid4().hex[:6]}-in.ogg")
+        with open(tmp, "wb") as f:
+            f.write(graph.download_media(msg["audio"]["id"]))
+        try:
+            text = voice.stt(sarvam, tmp)
+        finally:
+            os.remove(tmp)
+    else:
+        text = msg["text"]["body"]
+    messages.append({"role": "user", "content": text})
+    tools = agent.AgentTools(service, cid, f"wa:{h}")
+    reply = chat(tools, messages, sarvam, log=lambda *a: None)
+    with service.engine.begin() as c:   # forget_case during the turn deletes the conversation: then nothing is saved back
+        c.execute(db.conversations.update().where(db.conversations.c.id == conv).values(messages=messages, updated_at=db.now()))
+    graph.send(wa_id, "text", {"body": reply})
+    if kind == "audio":
+        out = os.path.join(settings.files_dir, f"wa-{h}-{uuid.uuid4().hex[:6]}-out.mp3")
+        voice.tts(sarvam, voice.speakable(reply), out)
+        try:
+            graph.send(wa_id, "audio", {"id": graph.upload_media(open(out, "rb").read(), "audio/mpeg", "reply.mp3")})
+        finally:
+            os.remove(out)
+    if not pack_sent:
+        try:
+            pdf = service.pack_bytes(cid)
+        except (FileNotFoundError, CaseNotFound):   # no pack yet, or the family asked to forget
+            return
+        graph.send(wa_id, "document", {"id": graph.upload_media(pdf, "application/pdf", "pauti-pack.pdf"), "filename": "ಪೌತಿ-ಪತ್ರ.pdf"})
+        with service.engine.begin() as c:
+            c.execute(db.conversations.update().where(db.conversations.c.id == conv).values(pack_sent=True))
+
+
+def signature_ok(secret, body, header):
+    want = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(want, header or "")
+
+
+def incoming(payload):
+    """Meta webhook JSON -> [(wa_id, message)]. Status updates (sent/delivered/read) carry no messages."""
+    return [(m["from"], m) for e in payload.get("entry", []) for ch in e.get("changes", [])
+            for m in ch.get("value", {}).get("messages", []) or []]
+
+
+def mount(app, service, settings):
+    jobs = queue.Queue()
+    app.state.wa_jobs = jobs
+    ready = all((settings.wa_token, settings.wa_phone_id, settings.wa_app_secret, settings.wa_verify))
+
+    @app.get("/webhook")
+    def verify(request: Request):
+        q = request.query_params
+        if ready and q.get("hub.mode") == "subscribe" and hmac.compare_digest(q.get("hub.verify_token", ""), settings.wa_verify):
+            return Response(q.get("hub.challenge", ""), media_type="text/plain")
+        return Response(status_code=403)
+
+    @app.post("/webhook")
+    async def receive(request: Request):
+        body = await request.body()
+        if not ready or not signature_ok(settings.wa_app_secret, body, request.headers.get("X-Hub-Signature-256")):
+            return Response(status_code=403)
+        try:
+            for job in incoming(json.loads(body or b"{}")):
+                jobs.put(job)
+        except (ValueError, KeyError, AttributeError):
+            return Response(status_code=400)
+        return Response(status_code=200)   # answer at once; Meta retries slow webhooks
+
+    def worker():
+        graph, sarvam = Graph(settings.wa_token, settings.wa_phone_id), voice.client()
+        while True:
+            wa_id, msg = jobs.get()
+            try:
+                handle_message(service, settings, graph, wa_id, msg, sarvam)
+            except Exception as e:  # noqa: BLE001 - one bad message must not stop the worker
+                print("whatsapp turn failed:", type(e).__name__, flush=True)
+                try:
+                    graph.send(wa_id, "text", {"body": SORRY})
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def start():
+        threading.Thread(target=worker, daemon=True, name="whatsapp").start()
+    return ready, start
