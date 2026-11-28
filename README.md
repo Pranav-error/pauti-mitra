@@ -1,138 +1,486 @@
-# Pauti Mitra
+# Pauti Mitra (ಪೌತಿ ಮಿತ್ರ)
 
-A Kannada voice agent that helps families transfer inherited land records.
+**A Kannada voice agent and operator tool that gets a family ready to move a dead person's land record (RTC) into the heirs' names, so the government's process goes through on the first visit.**
 
-Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land records too unclear to sell, inherit or borrow against.
+Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land records too unclear to sell, inherit or borrow against. Shortlisted (Top 100) for the prototype round.
 
-## The problem in one line
+---
 
-About 48 lakh land records (RTCs) in Karnataka still list an owner who has died. Until the record moves to the heirs, the family can't sell the land, divide it, get a loan against it or claim schemes tied to land.
+## Contents
 
-## What Pauti Mitra does
+1. [The problem](#1-the-problem)
+2. [What Pauti Mitra does](#2-what-pauti-mitra-does)
+3. [Who uses it: two flows](#3-who-uses-it-two-flows)
+4. [Architecture](#4-architecture)
+5. [How a case moves](#5-how-a-case-moves)
+6. [Components](#6-components)
+7. [Design rules: code decides, AI talks](#7-design-rules-code-decides-ai-talks)
+8. [Heir rules covered](#8-heir-rules-covered)
+9. [The papers pack](#9-the-papers-pack)
+10. [Measured results](#10-measured-results)
+11. [Trust, privacy and safety](#11-trust-privacy-and-safety)
+12. [Limits and what we don't do](#12-limits-and-what-we-dont-do)
+13. [Run it](#13-run-it)
+14. [Repo layout](#14-repo-layout)
+15. [Key research](#15-key-research)
+16. [Status](#16-status)
 
-It gets a family ready for Karnataka's own inheritance process (pouthi khata / e-Pouthi), so the application goes through on the first try. How that process works, with sources: [docs/karnataka-system.md](docs/karnataka-system.md).
+---
 
-0. **It goes to the family first.** Village officers have already flagged about 48 lakh dead owners during Aadhaar seeding. The village officer or service-centre operator works through their village's list with Pauti Mitra.
-1. **It talks** to the family in Kannada: who died, who is alive, any will, dispute or earlier partition.
-2. **It reads the RTC photo** to find the record (village, survey, hissa). It then fetches the owners from Bhoomi, where "ಲೇ" marks the late, and reads the mutation history (column 10, earlier ಪೌತಿ) and loans and court stays (column 11).
-3. **It works out the heirs and shares** with tested rules (Hindu Succession Act, daughters equal). **A daughter giving up her share confirms it on her own.**
-4. **It checks for blockers live:** pending revenue court case, a transfer already in progress, an e-Pouthi already filed.
-5. **It prepares the papers:**
-   - the family tree certificate pack (drawn tree, affidavit draft, every heir listed);
-   - the document checklist;
-   - an "Aadhaar OTP day" list, so every heir has a linked, working mobile.
-6. **It tracks the MR number** on e-Chawadi until the new RTC is out.
+## 1. The problem
 
-All heirs go onto the RTC jointly first. Dividing the land (partition, 11E sketch, podi) is a separate step later, which is Karnataka's own order, so a family doesn't have to agree on the split to start.
+- About **48 lakh land records (RTCs) in Karnataka** still list an owner who has died. Village officers flagged them during Aadhaar seeding ([IIHS evaluation for DoLR, p.16](https://cdnbbsr.s3waas.gov.in/s3d69116f8b0140cdeb1f99a4d5096ffe4/uploads/2025/07/20250730596089689.pdf)).
+- Until the record moves to the heirs (the **pouthi khata**, an inheritance mutation), the family can't sell the land, divide it, borrow against it or claim schemes tied to land.
+- The state already runs a doorstep campaign and the e-Pouthi drive. Families still stall on:
+  - not knowing who the legal heirs are,
+  - missing documents (the family tree certificate alone takes about 14 days),
+  - disputes,
+  - heirs who can't be reached for the Aadhaar OTPs,
+  - daughters being left out.
 
-The LLM asks and explains. Who inherits, and what blocks the transfer, is decided by code and live data.
+  Each failed visit costs the officer and the family another trip.
 
-## Architecture
+More, with sources: [docs/problem.md](docs/problem.md). How Karnataka's process works: [docs/karnataka-system.md](docs/karnataka-system.md).
+
+## 2. What Pauti Mitra does
+
+Pauti Mitra **does not replace the village officer**. It prepares the family *before* the officer's visit, so that one visit is enough:
+
+| Step | What happens | How |
+|---|---|---|
+| 1. Consent | The family agrees to their details being saved, only to prepare their papers | Asked first; nothing is saved before it |
+| 2. Family | Who died, religion, will, dispute, ancestral land, spouse, mother, every child (married daughters included), children of any child who died | Kannada conversation (voice or text), or the officer types it in |
+| 3. Land | Village + survey number (+ hissa) is matched to the government's codes, and Bhoomi's live RTC gives the current owners | Survey index + Bhoomi View RTC |
+| 4. Check | Is the person who died actually on this RTC? If not, stop: wrong survey number, or an older pouthi comes first | Name match on Bhoomi's owner table |
+| 5. Blockers | Pending revenue court case, a transfer already in progress, an e-Pouthi already filed | Live e-Chawadi lookups |
+| 6. Heirs | Who inherits and what share, with each heir's area on paper | Tested rules code (Hindu Succession Act; Indian Succession Act for Christians) |
+| 7. Read-back | The exact names, shares and land are read back; the family must say yes | Code-written Kannada text |
+| 8. Papers | One bilingual PDF: heirs and shares, blockers, checklist, OTP-day list, family tree drawing, affidavit draft, next steps | `papers.py` |
+| 9. Track | After the visit: not started, in progress, done (all heirs on the new RTC), or **someone else's sale is pending** | Bhoomi + e-Chawadi mutation register |
+
+**Karnataka's order is kept:** every heir goes on the RTC jointly first. Dividing the land (a registered partition deed, then the 11E sketch / podi) is a separate, later step, so the family does not need to agree on the split to start.
+
+## 3. Who uses it: two flows
+
+### A. Village officer or service-centre operator (main route)
+
+The officer already has the government's list of dead-owner records, so they know the survey number. They use the **operator app** on a laptop; there's no AI in this path, so it costs **Rs 0 per case**. This covers families who can't read or don't use a smartphone.
+
+```mermaid
+sequenceDiagram
+  actor F as Family
+  actor O as Officer / operator
+  participant App as Operator app
+  participant Tools as Tools (code)
+  participant Gov as Bhoomi + e-Chawadi (live)
+  O->>F: Explains consent
+  F-->>O: Agrees
+  O->>App: Consent, family tree, village + survey
+  App->>Tools: find_land
+  Tools->>Gov: RTC owners
+  Gov-->>Tools: Owners (is the deceased on it?)
+  App->>Tools: check_blockers, compute_heirs
+  Tools->>Gov: Court cases, pending mutations, e-Pouthi
+  Tools-->>App: Blockers (green/amber/red/unknown) + heirs and shares
+  App-->>O: Read-back text (code-written Kannada)
+  O->>F: Reads it aloud
+  F-->>O: "Yes, correct"
+  O->>App: Confirm, make pack
+  App-->>O: PDF pack (print)
+  Note over O,F: Visit day: OTPs from every heir, MR number issued
+  O->>App: Track transfer (later)
+  App->>Gov: Mutation register + RTC owners
+  App-->>O: In progress / done / someone else's sale pending
+```
+
+### B. Family on WhatsApp (voice first)
+
+A family member sends Kannada voice notes. The agent asks one question at a time, speaks its replies, and sends the PDF when it's ready.
+
+```mermaid
+sequenceDiagram
+  actor F as Family (WhatsApp)
+  participant WA as WhatsApp webhook
+  participant STT as Sarvam saaras (speech to text)
+  participant A as Agent (sarvam-105b + tools)
+  participant TTS as Sarvam bulbul (text to speech)
+  F->>WA: Voice note (Kannada)
+  WA->>WA: Check Meta signature, reply 200 at once
+  WA->>STT: Audio
+  STT-->>A: Kannada text
+  A->>A: Tool calls (record_family, find_land, check_blockers, compute_heirs, read_back...)
+  A-->>WA: Reply text
+  WA->>TTS: Reply (fractions spelled out)
+  TTS-->>WA: mp3
+  WA-->>F: Text + spoken reply
+  Note over F,A: After the read-back and "yes"
+  A-->>WA: make_papers
+  WA-->>F: PDF pack (sent once)
+```
+
+## 4. Architecture
 
 ```mermaid
 flowchart TB
-  subgraph Channels
-    W[WhatsApp voice notes] 
-    O[Operator web app - village officer / CSC]
+  subgraph CH["Channels"]
+    WA["WhatsApp bot<br/>app/whatsapp.py"]
+    OP["Operator app<br/>app/serve.py + operator.html"]
+    CLI["Terminal chat<br/>engine/agent.py"]
   end
-  subgraph Language["Language (Sarvam)"]
-    STT[Speech to text: saaras]
-    TTS[Text to speech: bulbul]
-    VIS[RTC reader: Sarvam Vision / document intelligence]
+
+  subgraph LANG["Language (Sarvam)"]
+    STT["Speech to text<br/>saaras:v4 + domain keyterms"]
+    TTS["Text to speech<br/>bulbul:v4-flash, Kannada voice"]
   end
-  subgraph Agent
-    LLM[LLM with tool calling: sarvam-105b]
-    CF[(Case file: deceased, heirs, documents, MR no., next step)]
+
+  subgraph AG["Agent"]
+    LLM["sarvam-105b with tool calling<br/>asks, explains, reads code-written text"]
+    CASE[("Case file (JSON)<br/>saved only after consent")]
   end
-  subgraph Tools["Tools: code decides"]
-    H[heirs.py: heir rules engine]
-    B[blockers.py: live e-Chawadi checks]
-    P[papers: family tree pack, checklist, OTP-day list]
-    T[tracker: MR status until new RTC]
+
+  subgraph TOOLS["Tools: code decides"]
+    CON["record_consent / forget_case"]
+    FAM["record_family"]
+    LAND["find_land<br/>survey index + bhoomi.py"]
+    BLK["check_blockers<br/>blockers.py"]
+    HEI["compute_heirs<br/>heirs.py"]
+    RB["read_back / confirm_details"]
+    PAP["make_papers<br/>papers.py -> PDF"]
+    TRK["track_transfer<br/>tracker.py"]
   end
-  subgraph Data
-    EC[e-Chawadi live: RCCMS, mutations, e-Pouthi]
-    SI[(Survey index: village + survey no. to portal codes)]
+
+  subgraph READ["RTC photo reader (built and measured, not yet wired into chat)"]
+    T1["Tier 1: Tesseract + rules<br/>rtc_reader.py, free"]
+    T2["Tier 2: Sarvam document intelligence<br/>only when tier 1 fails"]
   end
-  W --> STT --> LLM
-  O --> LLM
-  W -->|RTC photo| VIS --> LLM
-  LLM --> TTS --> W
-  LLM <--> CF
-  LLM --> H & B & P & T
-  B --> SI
-  B & T --> EC
+
+  subgraph DATA["Data"]
+    BH["Bhoomi View RTC (live)<br/>current owners per survey/hissa"]
+    EC["e-Chawadi (live)<br/>RCCMS cases, mutation register, e-Pouthi"]
+    SI[("Survey index<br/>~9M survey numbers to portal codes<br/>not in repo, PAUTI_DB")]
+  end
+
+  WA -->|voice note| STT --> LLM
+  WA -->|text| LLM
+  CLI --> LLM
+  LLM --> TTS --> WA
+  LLM <--> CASE
+  LLM --> CON & FAM & LAND & BLK & HEI & RB & PAP & TRK
+  OP --> CON & FAM & LAND & BLK & HEI & RB & PAP & TRK
+  LAND --> SI
+  LAND --> BH
+  BLK --> EC
+  TRK --> BH & EC
+  T1 -.->|fails| T2
+  T1 & T2 -.-> SI
 ```
 
-| Layer | Component | Does | State |
+The operator app and the AI agent call **the same tools**. The only difference is who fills in the facts: the officer by typing, or the agent from the conversation.
+
+## 5. How a case moves
+
+The order is enforced in code, not left to the AI:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Consent
+  Consent --> NoData: family says no
+  NoData --> [*]
+  Consent --> Family: yes (only now is anything saved)
+  Family --> Land: village + survey (+ hissa)
+  Land --> Land: several hissas or villages: ask, never guess
+  Land --> Stop: deceased not on this RTC
+  Stop --> Land: corrected survey / hissa
+  Land --> LandUnchecked: Bhoomi down (case continues)
+  Land --> Checks
+  LandUnchecked --> Checks
+  Checks --> Review: will, dispute, ancestral land, Muslim/Parsi owner
+  Checks --> ReadBack: heirs computed
+  Review --> ReadBack: pack carries the reason
+  ReadBack --> Family: any fact changed (read-back reset)
+  ReadBack --> Confirmed: family says yes
+  Confirmed --> Papers: PDF pack
+  Papers --> Tracking: after the officer's visit
+  Tracking --> Done: all heirs on the new RTC
+  Consent --> Deleted: delete my data, any time
+```
+
+**Gates in code:**
+- `record_family` refuses without consent.
+- `confirm_details` refuses without a `read_back`.
+- `make_papers` refuses without confirmation.
+- Any change to the family resets the read-back.
+
+## 6. Components
+
+| Layer | Component | What it does | State |
 |---|---|---|---|
-| Channels | WhatsApp bot ([`app/whatsapp.py`](app/whatsapp.py)) | Voice notes or text in; text plus spoken Kannada reply out; PDF pack sent once. Signature-checked webhook (Meta Cloud API) | **built, tested offline**; needs Meta account values in `.env` |
-| | Operator web app ([`app/serve.py`](app/serve.py)) | The village officer or service-centre operator runs a case for a family on one screen: consent, family tree, land, blockers, heirs, read-back, PDF. No AI in this path (cost Rs 0 per case). Standard library only | **built** |
-| Language | Sarvam `saaras` | Kannada speech to text (`saaras:v3`), [`engine/voice.py`](engine/voice.py) | **built** |
-| | Sarvam `bulbul:v4-flash` | Kannada text to speech (voice `chaitra_kn_conversation`), [`engine/voice.py`](engine/voice.py) | **built** |
-| | [`engine/rtc_reader.py`](engine/rtc_reader.py) | Tesseract + rules, free, ~4 s: finds the record from an RTC photo (80% exact, 90% top-5 on 40 real RTCs) | **built** |
-| | Sarvam Vision | Only when the free reader fails. Reads the RTC photo to find village, survey number and hissa, plus columns 10 and 11. Owners come from Bhoomi's own owner table; the photo is only a cross-check (names overflow on real RTCs) | tested on real RTCs |
-| Agent | `sarvam-105b` with tools | Asks one question at a time, fills the case file, calls the tools, explains results. Never decides who inherits. Asks for hissa or district when Bhoomi has several; stops if the deceased is not on the RTC | **built** ([`engine/agent.py`](engine/agent.py), text chat) |
-| Tools | [`engine/heirs.py`](engine/heirs.py) | Class I heirs and shares (male owner: s.8, s.10; female owner: s.15(1)(a), s.16). Wills, ancestral property, disputes, other personal laws go to the revenue office | **built, 7 tests** |
-| | [`engine/blockers.py`](engine/blockers.py) | Live: pending RCCMS case, mutation in progress, e-Pouthi already filed. A failed lookup is `unknown`, never green | **built, live** |
-| | [`engine/bhoomi.py`](engine/bhoomi.py) | Live current owners for a survey/hissa from Bhoomi's public View RTC page | **built, live** |
-| | [`engine/papers.py`](engine/papers.py) | PDF pack: heirs and shares, blockers, checklist, OTP-day list, family tree drawing, affidavit draft, separate consent page for a daughter giving up her share | **built** |
-| | Tracker ([`engine/tracker.py`](engine/tracker.py)) | After the visit: not started / in progress (pending ಪೌತಿ entry) / done (all heirs on Bhoomi's RTC). Warns when someone else's sale or gift is pending on the same survey | **built, live** |
-| Data | e-Chawadi | Public revenue portal. Since Nov 2026 it returns HTML cards, which we parse | live |
-| | Survey index | About 9M survey numbers mapped to portal codes, from the author's cadastral crawl. **Not in this repo** (set `PAUTI_DB`) | local |
+| Channels | [`app/whatsapp.py`](app/whatsapp.py) | Meta Cloud API webhook. Checks the `X-Hub-Signature-256` signature, answers 200 at once, and handles each message in a worker thread. Voice note in: text plus spoken reply out. PDF sent once. Case files are named by a hash, never the phone number | Built, tested offline; needs Meta values in `.env` |
+| | [`app/serve.py`](app/serve.py) + [`app/operator.html`](app/operator.html) | One-screen bilingual operator app: consent, nested family tree, land, blockers, heirs, read-back, PDF, track, delete. Standard library only, binds 127.0.0.1 | Built, tested |
+| | [`engine/agent.py`](engine/agent.py) | The agent loop (sarvam-105b, `reasoning_effort=low`) with 10 tools. Terminal chat, `--script` for scripted runs, `PAUTI_DEMO=1` for a made-up land record | Built |
+| Language | [`engine/voice.py`](engine/voice.py) | Speech to text with `saaras:v4` and domain keyterms (ಹಿಸ್ಸಾ, ಸರ್ವೆ ನಂಬರ್, ಪೌತಿ...). Text to speech with `bulbul:v4-flash`, voice `chaitra_kn_conversation`. Spells out fractions before speaking. `--roundtrip` scores speech recognition | Built |
+| Tools | [`engine/heirs.py`](engine/heirs.py) | Heir rules engine: returns heirs and exact fractions, or raises `NeedsReview` with the reason | Built, 11 tests |
+| | [`engine/bhoomi.py`](engine/bhoomi.py) | Walks Bhoomi's public View RTC form (no login, no captcha) to get the current owners, extents and flags. One retry on timeout | Built, live |
+| | [`engine/blockers.py`](engine/blockers.py) | e-Chawadi: pending RCCMS court case (red), mutation in progress (amber), e-Pouthi already filed (amber, presence only). A failed lookup is `unknown`, never green | Built, live |
+| | [`engine/papers.py`](engine/papers.py) | Renders the bilingual pack to HTML, then to PDF with headless Chrome | Built |
+| | [`engine/tracker.py`](engine/tracker.py) | Stage after the visit: `not_started`, `in_progress`, `other_transfer` (someone else's sale or gift is pending: warn), `done` | Built, live |
+| | [`engine/agent_match.py`](engine/agent_match.py) | Spelling-insensitive name match (Kannada or English, ignores initials) for "is the deceased on this RTC?" | Built |
+| RTC reading | [`engine/rtc_reader.py`](engine/rtc_reader.py) | Tier 1: Tesseract `kan+eng` plus layout rules. Straightens tilted photos, reads header fields, survey, hissa, MR history and liability words, then fuzzy-matches the village to portal codes | Built, measured |
+| | Sarvam document intelligence | Tier 2, only when tier 1 fails | Measured (see 10); not yet wired into the chat channels |
+| Data | Bhoomi View RTC | Live current owners | Public portal |
+| | e-Chawadi | Live RCCMS, mutation register, e-Pouthi. Returns HTML cards, which we parse | Public portal |
+| | Survey index | About 9M survey numbers mapped to district/taluk/hobli/village codes, from the author's cadastral crawl | **Not in this repo** (`PAUTI_DB`) |
 
-**Trust and privacy rules (enforced in code):**
-- **The LLM never decides heirs or blockers.** It only explains what `heirs.py` and `blockers.py` return, and each claim cites its source.
-- **Unclear cases are never guessed.** Wills, disputes, ancestral property and law gaps raise `NeedsReview` and go to the revenue office.
-- **e-Pouthi records contain heirs' Aadhaar and mobile numbers.** We report only whether a record exists, and never read those fields out.
-- **We store as little as possible.** Lookups need consent. Nothing is kept after the application, and government data isn't redistributed.
+**Agent tools:** `record_consent`, `record_family`, `find_land`, `check_blockers`, `compute_heirs`, `read_back`, `confirm_details`, `make_papers`, `track_transfer`, `forget_case`.
 
-## Key research
+## 7. Design rules: code decides, AI talks
 
-The references that shape the design most. Full list in [docs/research.md](docs/research.md); other countries in [docs/global-approaches.md](docs/global-approaches.md).
+1. **Who inherits is decided by tested code**, never by the language model.
+2. **Facts are spoken as code-written sentences.** Tools return a `say_kn` field (blockers, heirs, read-back, tracking), and the model must say it word for word. We added this after the model, given correct tool results, twice produced wrong sentences: it invented a pending court case from a green check, and it said a daughter had "given up her share".
+3. **Unclear cases are never guessed.** Anything the rules don't settle raises `NeedsReview` with the specific legal reason, and goes to the revenue office.
+4. **Ask instead of picking.** With several hissas, or several villages of the same name, the tools return a question, not a choice. An early version let the model pass an index and it picked the wrong village.
+5. **Owners come from Bhoomi's table, not from reading a photo.** OCR is only used to find the record.
+6. **Cheapest path first (the InfrX cascade):** the survey number said aloud, then the free Tesseract reader, then Sarvam document intelligence only when that fails.
+7. **Facts the model passes are typed.** Religion is a fixed list, because a free-text "ಹಿಂದೂ" once sent a Hindu family to review. Numbers from speech ("ಹದಿನಾರು") are converted to digits.
+
+## 8. Heir rules covered
+
+| Owner | Law | What we compute | Sent to the revenue office |
+|---|---|---|---|
+| Hindu, Jain, Sikh, Buddhist man | Hindu Succession Act s.8, s.10 Rules 1-4 (as amended 2005) | Widow, mother, each child equal (daughters equal), a predeceased son's branch (his widow and children), a predeceased daughter's children | Class II heirs, a predeceased daughter inside a son's branch (Rule 4 is silent), a will, a dispute, ancestral land (s.6 notional partition; daughters are coparceners per *Vineeta Sharma*, 2020) |
+| Hindu, Jain, Sikh, Buddhist woman | s.15(1)(a), s.16 Rule 2 | Husband and each child equal; a predeceased child's share to their children | No child or husband (the source-of-property rules apply) |
+| Christian | Indian Succession Act 1925, ss.33-40 | Spouse 1/3. The rest to descendants: children equal (s.37); grandchildren equal when all children have died (s.38); per branch for mixed degrees (s.40). s.33A does not apply to Indian Christians | No living descendants (kindred rules) |
+| Muslim | n/a | Nothing computed | Always. The Shariat Act 1937 s.2 leaves agricultural land out; Madras and Kerala amended it, and we found no Karnataka amendment |
+| Parsi | n/a | Nothing computed | Always (ss.50-56 not built) |
+
+Example, from the tests. A Hindu man leaves a widow, a son, a daughter, and a son who died before him (that son's widow and two children are alive). The widow, son and daughter get **1/4 each**; the dead son's widow and children get **1/12 each**.
+
+## 9. The papers pack
+
+One PDF, Kannada with English:
+
+1. **Heirs and shares:** name, relation (Kannada and English), fraction, %, and **area on paper** (the deceased's extent × share, in acres and guntas).
+2. **Blockers on this land:** status, detail, what to do.
+3. **Document checklist:** death certificate, family tree certificate (Nadakacheri or Seva Sindhu, about 14 days), current RTC, every heir's Aadhaar.
+4. **Aadhaar OTP-day list:** for every heir, a mobile linked to Aadhaar, reachable on the visit day, OTPs done.
+5. **Family tree drawing** (SVG); a dashed box means deceased.
+6. **Affidavit draft** for the family tree certificate. Marked DRAFT, it lists every member, including married daughters, and warns that leaving out an heir in a sworn affidavit is an offence.
+7. **Giving up a share:** a page for any heir who wants to give up a share. Her name goes on the RTC first. Only later, by her own choice, can she give it up, and only through a registered release deed at the Sub-Registrar.
+8. **What happens next, and what this pack does not do:** officer visit and OTPs, MR number and notice period, joint RTC, partition later. Plus the cases we don't cover.
+
+Warnings print at the top when the deceased is not on the RTC, when the land could not be checked because Bhoomi was down, or when the case needs review.
+
+## 10. Measured results
+
+All numbers come from runs in this repo's tools. Real RTCs and family data stay local and are never committed.
+
+**Reading RTCs (40 real Bhoomi RTCs, 8 districts):**
+
+| | Village | Survey no. | Owner names | Finds the record | Cost | Time |
+|---|---|---|---|---|---|---|
+| Tier 1: Tesseract + rules, clean image | 90% | 100% | 46% | **80% exact, 90% in top 5** | Rs 0 | ~4 s |
+| Tier 2: Sarvam document intelligence, clean image | 97.5% | 62.5% | 85% | | ~Rs 0.5 | ~5.6 s |
+| Cascade (tier 2 only when tier 1 fails: 8 of 40) | | | | **82.5% exact, 90% in top 5** | | |
+| Tier 1 on simulated phone photos (tilt, blur, shadow, JPEG) | | | | 17.5% before straightening, **32.5%** after | | |
+| Sarvam on simulated phone photos (10) | 40% | 60% | 70% | | | |
+
+So **a photo is a helper, not the main route.** The main route is the officer's list, or the family saying the village and survey number.
+
+**Kannada speech (saaras v4 with keyterms, 10 conversation lines):**
+
+| Audio | Character match |
+|---|---|
+| Clean (bulbul speaking, saaras transcribing) | 93% (v3); every name exact |
+| Phone quality (8 kHz, 300-3400 Hz, 12 kbps) | 96% |
+| Phone + heavy background noise | 93% (88% before keyterms and v4) |
+| Phone + noise + speech 20% faster | 95% (88% before) |
+
+The weakest case is a short number answer ("ಒಂದು" heard as "ಬಂದು"). Two things catch it: the hissa is checked against Bhoomi's list, and the family hears the read-back.
+
+**Cost per case** (one full demo case: 19 model calls, 52.5k input and 7.6k output tokens, 2,296 characters spoken, 43 s of user audio):
+
+| | Low price | High price |
+|---|---|---|
+| WhatsApp voice case | **about Rs 3** | **about Rs 8.5** |
+| Text only | Rs 0.33 | Rs 1.24 |
+| Operator app | Rs 0 | Rs 0 |
+
+The range exists because Sarvam's own pricing pages disagree. Speaking replies is most of the cost.
+
+**Tests** (all pass):
+
+| Test | What it covers |
+|---|---|
+| `engine/test_heirs.py` | 11 cases. Each was also run against a deliberately broken version of the rules, and the test failed as it should |
+| `engine/test_agent.py` | Every agent tool with a fake Bhoomi record, no AI. Consent gate, ask-don't-guess on hissa, read-back gate, owner mismatch, Bhoomi down, delete |
+| `app/test_serve.py` | Operator API flow, gates, PDF, delete |
+| `app/test_whatsapp.py` | Signature, Meta handshake, forged POSTs rejected, voice in/out, PDF once, no phone numbers in file names |
+| `engine/tracker.py` | Self-check of the stages, including "a sale is not their pouthi" |
+
+The operator page was also clicked through in headless Chrome.
+
+## 11. Trust, privacy and safety
+
+- **The AI never decides heirs or blockers.** It reads out code-written results.
+- **Nothing is final without the family's "yes" to the read-back,** and the pack says it is not a legal decision: the revenue office decides.
+- **Consent first, delete on request.** Nothing touches disk before consent, and "delete my data" removes the case file and the PDF.
+- **We never ask for Aadhaar numbers or OTPs.** The OTPs happen in the government's own app on the visit day.
+- **e-Pouthi records contain heirs' Aadhaar and mobile numbers.** We only report whether a record exists, never those fields.
+- **No phone numbers in file names.** WhatsApp cases are keyed by a salted hash.
+- **Webhook authenticity:** every WhatsApp POST must carry Meta's HMAC signature.
+- **Demos never use a real person as "the deceased".** `PAUTI_DEMO=1` uses a made-up record marked DEMO.
+- **No government data is redistributed:** neither the survey index nor the fetched RTCs.
+- **Secrets** (`SARVAM_API_KEY`, WhatsApp values) live only in `.env`, which is gitignored.
+
+Twenty harder questions (trust, law, fraud, cost, scale), with answers and evidence: **[docs/hard-questions.md](docs/hard-questions.md)**.
+
+## 12. Limits and what we don't do
+
+- **Not a legal decision.** It prepares; the revenue office decides.
+- **Not covered:** wills, ancestral (joint family) land, disputes, Muslim and Parsi owners, and dividing the land. These are sent to the office with the reason.
+- **Real-world checks still needed:**
+  - a lawyer's review of the affidavit wording,
+  - recordings of real rural speakers (dialects, older voices, mixed Urdu, Marathi or Telugu),
+  - real phone photos of printed RTCs,
+  - a pilot with one village officer and a few families.
+- **Data access:** the prototype reads public portals. Production needs an agreed data feed from the Revenue Department.
+- **The RTC photo reader** is built and measured, but not yet connected to the WhatsApp and operator flows.
+- **The tracker** matches an inheritance entry in the mutation register on ಪೌತಿ / ವಾರಸು. We have only seen sale entries live so far.
+
+## 13. Run it
+
+**Needs:**
+- Python 3.10+ (a virtual env is suggested).
+- Google Chrome, for PDFs.
+- Tesseract with the `kan` and `eng` models, for the RTC reader only.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
+
+**`.env`** (gitignored, never commit it):
+
+```
+SARVAM_API_KEY=...         # agent, voice, Sarvam OCR
+WA_TOKEN=...               # WhatsApp: system user token
+WA_PHONE_ID=...            # WhatsApp: phone number id
+WA_APP_SECRET=...          # WhatsApp: app secret (checks Meta's signature)
+WA_VERIFY=...              # WhatsApp: any word, also entered in Meta's webhook settings
+```
+
+**Environment variables:**
+
+| Variable | What it does |
+|---|---|
+| `PAUTI_DB` | Path to the survey index SQLite (not in the repo) |
+| `PAUTI_CASES` | Where case files and PDFs go (default `cases/`, gitignored) |
+| `PAUTI_DEMO=1` | Made-up land record, no network for land and blockers |
+| `TESSDATA_PREFIX` | Folder with `kan.traineddata` and `eng.traineddata` (RTC reader) |
+
+**Commands:**
+
+```bash
+# Operator app (village officer / service centre). Open http://127.0.0.1:8765
+PAUTI_DEMO=1 .venv/bin/python app/serve.py
+
+# Kannada chat in the terminal (uses Sarvam)
+PAUTI_DEMO=1 .venv/bin/python engine/agent.py
+PAUTI_DEMO=1 .venv/bin/python engine/agent.py --script my_lines.txt   # one user message per line
+
+# Voice notes as files: each note is one turn, replies saved as .mp3
+.venv/bin/python engine/voice.py note1.ogg note2.ogg
+
+# WhatsApp webhook (after Meta setup), exposed through a tunnel
+.venv/bin/python app/whatsapp.py
+cloudflared tunnel --url http://127.0.0.1:8766       # register <tunnel>/webhook in Meta
+
+# Live checks on real public data (needs PAUTI_DB)
+python3 engine/blockers.py 938328 23                 # village LGD code or name, survey
+python3 engine/bhoomi.py                             # one live owner lookup
+python3 engine/tracker.py cases/<case>.json          # stage of a transfer
+
+# Tests
+python3 engine/test_heirs.py
+.venv/bin/python engine/test_agent.py
+.venv/bin/python app/test_serve.py
+.venv/bin/python app/test_whatsapp.py
+python3 engine/tracker.py && .venv/bin/python engine/voice.py && (cd engine && python3 papers.py)
+
+# Measurement tools
+python3 tools/eval_reader.py RTC_DIR $PAUTI_DB        # tier-1 reader vs labels
+python3 tools/compare_ocr.py RTC_DIR SARVAM_HTML_DIR  # Tesseract vs Sarvam
+python3 tools/photo_sim.py RTC_DIR OUT_DIR            # phone-photo-like copies
+python3 tools/stress_stt.py SCRIPT.txt CLIPS_DIR      # speech under phone, noise, speed
+python3 tools/make_rtcs.py OUT_DIR 60                 # synthetic labelled RTCs (needs Chrome)
+```
+
+**WhatsApp setup (Meta, free test mode):**
+1. At developers.facebook.com, create a **Business** app and add the **WhatsApp** product. You get a test number that can message up to 5 numbers.
+2. Add the recipient numbers in API Setup.
+3. Copy the **Phone number ID** and the **App secret** into `.env`.
+4. Create a **system user**, assign it the app, and generate a lasting token with the permissions `whatsapp_business_messaging`, `whatsapp_business_management`, `business_management`. Put it in `.env` as `WA_TOKEN`.
+5. Register the webhook URL and the `WA_VERIFY` word, and subscribe to `messages`.
+
+## 14. Repo layout
+
+```
+app/
+  serve.py            operator app server (standard library)
+  operator.html       operator screen (bilingual)
+  whatsapp.py         WhatsApp Cloud API webhook
+  test_serve.py, test_whatsapp.py
+engine/
+  agent.py            agent loop, tools, case file, gates, demo mode
+  heirs.py            heir rules engine        (test_heirs.py)
+  bhoomi.py           live RTC owners from Bhoomi
+  blockers.py         live e-Chawadi checks
+  tracker.py          transfer stage after the visit
+  papers.py           bilingual PDF pack
+  voice.py            Sarvam speech in / out
+  rtc_reader.py       tier-1 RTC photo reader (Tesseract + rules)
+  agent_match.py      name matching against RTC owners
+  test_agent.py       tools without AI or network
+tools/                measurement: eval_reader, compare_ocr, photo_sim, stress_stt, make_rtcs
+docs/
+  problem.md          the problem, numbers, sources
+  karnataka-system.md how pouthi, RTC columns, mutation, RCCMS, podi work; OCR results
+  hard-questions.md   20 hard questions, answers, evidence
+  design.md, research.md, global-approaches.md, existing-tech.md, gaps-and-plan.md
+deck/                 idea submission deck (PDF + HTML)
+sarvam_check.py       one call to check the Sarvam key
+```
+
+## 15. Key research
+
+Full list in [docs/research.md](docs/research.md); other countries in [docs/global-approaches.md](docs/global-approaches.md).
 
 | Reference | Finding | What it means for us |
 |---|---|---|
 | Karnataka Revenue Department, via [Deccan Herald](https://www.deccanherald.com/india/karnataka/karnataka-has-29-lakh-lands-in-the-name-of-dead-people-3244098), [Hans India](https://www.thehansindia.com/karnataka/govt-launches-special-campaign-to-transfer-land-records-to-heirs-942796) | About 48 lakh RTCs still in dead owners' names; families stall on fees, disputes, unclear heirs, documents | The problem we solve |
 | [PRS, Land Records and Titles in India](https://prsindia.org/policy/analytical-reports/land-records-and-titles-india) | 86% of records computerised, only 47% of mutations | The gap is updating records, not storing them |
 | [Deininger, Goyal, Nagarajan, J. Human Resources (2013)](https://openknowledge.worldbank.org/server/api/core/bitstreams/9dc8882f-5fbf-5df5-9aca-78a67f413fa4/content) | Karnataka's equal-share reform raised daughters' land inheritance by 22 points, but bias remained | Daughters' shares enforced by rules |
-| [Roy, J. Development Economics (2015)](https://ideas.repec.org/a/eee/deveco/v114y2015icp233-251.html) | Families worked around the reform by giving land to sons | Every share shown openly; a daughter giving up hers needs her own consent |
+| [Roy, J. Development Economics (2015)](https://ideas.repec.org/a/eee/deveco/v114y2015icp233-251.html) | Families worked around the reform by giving land to sons | Every share shown openly; giving up a share only by her own registered release deed |
 | [NCAER, land as collateral](https://ncaer.org/?p=14819) and [EAC-PM, SVAMITVA (2026)](https://eacpm.gov.in/wp-content/uploads/2026/04/Unlocking-property-rights-through-SVAMITVA-Fin-rev.pdf) | Clear title opens formal credit, including for women and poorer households | Impact, and lenders as paying customers |
-| [Medhi, Sagar, Toyama, Text-Free UIs, ITID (2007)](https://courses.cs.washington.edu/courses/cse490c/18au/readings/medhi-2007.pdf) and [Patel et al., Avaaj Otalo, CHI (2010)](https://collablab.northwestern.edu/CollabolabDistro/nucmc/PatelEtAl-AvaajOtalo-VoiceForumForSmallFarmers-2010.pdf) | Low-literacy users prefer voice; a phone voice service worked for 51 farmers over 7 months | Voice-first, no text in the family's flow |
-| [Merigoux et al., Catala, ICFP (2021)](https://arxiv.org/abs/2103.03198) | Law written as testable code, paragraph by paragraph; found a bug in an official implementation | Heir rules as tested code, not an LLM guess |
-| Japan, mandatory inheritance registration (2024): [Hiroshima City](https://www.city.hiroshima.lg.jp/english/paperwork/1029827/1009917.html), [Real Estate Tokyo](https://www.realestate-tokyo.com/news/inheritance-registration-mandatory) | Unregistered inheritances left land with unknown owners larger than Kyushu; Japan now requires registration within 3 years (fine up to 100,000 yen) | Same problem, solved by law plus a simple heir filing; we make the filing easy |
+| [Medhi, Sagar, Toyama, Text-Free UIs, ITID (2007)](https://courses.cs.washington.edu/courses/cse490c/18au/readings/medhi-2007.pdf) and [Patel et al., Avaaj Otalo, CHI (2010)](https://collablab.northwestern.edu/CollabolabDistro/nucmc/PatelEtAl-AvaajOtalo-VoiceForumForSmallFarmers-2010.pdf) | Low-literacy users prefer voice; a phone voice service worked for 51 farmers over 7 months | Voice-first for families; an operator for those without phones |
+| [Merigoux et al., Catala, ICFP (2021)](https://arxiv.org/abs/2103.03198) | Law written as testable code; found a bug in an official implementation | Heir rules as tested code, not an LLM guess |
+| Japan, mandatory inheritance registration (2024): [Hiroshima City](https://www.city.hiroshima.lg.jp/english/paperwork/1029827/1009917.html), [Real Estate Tokyo](https://www.realestate-tokyo.com/news/inheritance-registration-mandatory) | Unregistered inheritances left land with unknown owners larger than Kyushu; Japan now requires registration within 3 years | Same problem, solved by law plus a simple heir filing; we make the filing easy |
 | [Rwanda Land Tenure Regularization, World Bank](https://openknowledge.worldbank.org/server/api/core/bitstreams/d63797f6-e70f-54b9-8dd8-6ab36c658793/content) | 8.4 million parcels registered in 3 years, but later transfers stayed unregistered | A one-time drive isn't enough; updating must stay cheap and local |
-| US heirs' property: [Union of Concerned Scientists](https://ucsusa.org/resources/lost-inheritance), [Cambridge](https://www.cambridge.org/core/product/D90A1CBE535C040CFF2A267423FE3A0F) | Unresolved inheritance is a leading cause of Black farmland loss; 21 states adopted a law to protect heirs | Unclear heirs cost land; settle them early |
+| US heirs' property: [Union of Concerned Scientists](https://ucsusa.org/resources/lost-inheritance), [Cambridge](https://www.cambridge.org/core/product/D90A1CBE535C040CFF2A267423FE3A0F) | Unresolved inheritance is a leading cause of Black farmland loss | Unclear heirs cost land; settle them early |
+| [Indian Succession Act 1925, Part V ch. II](https://www.advocatekhoj.com/library/bareacts/indiansuccession/6.php) | Christian intestate shares (ss.33-40) | Christian rules in `heirs.py` |
 
-## Repo
+## 16. Status
 
-| Folder | What's inside |
-|---|---|
-| [docs/problem.md](docs/problem.md) | The problem, with numbers and sources |
-| [docs/research.md](docs/research.md) | Papers and reports we used |
-| [docs/global-approaches.md](docs/global-approaches.md) | How Japan, the US, China, Estonia, Rwanda and Ethiopia handle it, and the best approach combined |
-| [docs/existing-tech.md](docs/existing-tech.md) | What already exists (Landeed, the government campaign, open models) and what we reuse |
-| [docs/karnataka-system.md](docs/karnataka-system.md) | How pouthi / e-Pouthi, RTC columns, mutation, RCCMS and podi actually work, and what that changes in our design |
-| [docs/design.md](docs/design.md) | Workflow and stack |
-| [docs/gaps-and-plan.md](docs/gaps-and-plan.md) | Open gaps, how we close them, build plan, risks |
-| [engine/](engine/) | Heir rules engine (`heirs.py`, tested) and live blocker check (`blockers.py`) |
-| [tools/make_rtcs.py](tools/make_rtcs.py) | Makes labelled synthetic RTC photos (real IIHS/DoLR layout, made-up names) to score the RTC reader |
-| `sarvam_check.py` | One Sarvam call to check the API key (key in `.env`, never committed) |
-| [deck/](deck/) | Idea submission deck (PDF + HTML source) |
-
-## Status
-
-Shortlisted for the Tech4Bharat 2026 prototype round. Building now.
+Shortlisted for the Tech4Bharat 2026 prototype round (submission due 13 Dec 2026).
 
 | Part | State |
 |---|---|
-| Heir rules engine | built, 11 tests (`python3 engine/test_heirs.py`): Hindu Succession Act; Indian Succession Act for Christians; other cases to the revenue office with the reason |
-| Blocker check (pending cases, mutations, e-Pouthi) | built, live against e-Chawadi; needs the survey index (`PAUTI_DB`), not in this repo |
-| Sarvam API | key verified |
-| RTC reader | built; Tesseract vs Sarvam on 40 real RTCs in [`docs/karnataka-system.md`](docs/karnataka-system.md) |
-| Agent + papers | built, text chat in Kannada; consent first, delete on request, code-written read-back before papers, demo mode with a made-up record (`PAUTI_DEMO=1`); offline test `engine/test_agent.py` (fake Bhoomi record, no real people) |
-| Kannada voice | built: voice note in, spoken reply out (`engine/voice.py`). Speak-and-transcribe round trip on 10 lines: 93% character match, all names exact; numbers come back as words, the agent converts them |
-| Operator app | built, local (`PAUTI_DEMO=1 python app/serve.py`); tested in-process (`app/test_serve.py`) and clicked through in headless Chrome |
-| WhatsApp | built; offline test `app/test_whatsapp.py` (signature, handshake, voice, PDF once, no phone numbers in files). Not yet run against Meta |
-
-Hard questions (trust, law, privacy, cost, limits) and our answers with evidence: [`docs/hard-questions.md`](docs/hard-questions.md).
+| Heir rules (Hindu, Christian; others to review with reason) | Built, 11 tests |
+| Live land lookup (Bhoomi) and blocker check (e-Chawadi) | Built, live |
+| Agent (Kannada, tools, gates, code-written facts) | Built; full demo case runs end to end |
+| Papers pack (bilingual PDF) | Built |
+| Kannada voice (speech in, speech out) | Built; measured under phone, noise and speed |
+| Operator app | Built; tested and clicked through in a browser |
+| WhatsApp channel | Built and tested offline; not yet connected to a Meta account |
+| Transfer tracker | Built, live |
+| RTC photo reader | Built and measured; not yet connected to the channels |
+| Lawyer review, real speakers, real photos, officer pilot | Not done yet (needs people) |
