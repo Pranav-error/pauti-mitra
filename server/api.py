@@ -1,11 +1,13 @@
 """HTTP API for the officer PWA. Every case route checks the session, the role and the officer's villages."""
 import inspect
 import logging
+from pathlib import Path
 from datetime import timedelta
 
 import sqlalchemy as sa
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from server import admin, auth, db, jobs, whatsapp
 from server.adapters import build
@@ -17,6 +19,8 @@ ACTIONS = {"consent": "consent", "family": "record_family", "land": "find_land",
            "heirs": "compute_heirs", "readback": "read_back", "confirm": "confirm", "papers": "make_papers",
            "visit-done": "mark_visit_done", "track": "track", "forget": "forget"}
 WRITERS = {"operator", "officer", "admin"}
+STATIC = Path(__file__).resolve().parent / "static"
+CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'"
 
 
 def _params(method):
@@ -81,6 +85,21 @@ def create_app(settings, adapters=None) -> FastAPI:
     @app.get("/healthz")
     def healthz():
         return {"ok": True}
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.get("/")
+    def index():
+        return FileResponse(STATIC / "index.html", headers={"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
+                                                           "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache"})
+
+    @app.get("/sw.js")
+    def service_worker():   # served from / so it may control the whole app
+        return FileResponse(STATIC / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/api/public-config")
+    def public_config():
+        return {"demo": settings.adapters == "demo"}
 
     @app.post("/api/login")
     def login(request: Request, response: Response, body: dict = Body(...)):

@@ -1,0 +1,116 @@
+// End-to-end test of the officer PWA in headless Chrome (CDP, no npm packages).
+// Run: start the server with demo data, then  BASE=http://127.0.0.1:8780 node tests/e2e_pwa.mjs
+import { spawn } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const BASE = process.env.BASE || "http://127.0.0.1:8780";
+const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const PORT = 9300 + Math.floor(Math.random() * 500);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fail = m => { console.error("FAIL:", m); process.exit(1); };
+
+const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${PORT}`, "--no-first-run",
+  `--user-data-dir=${mkdtempSync(join(tmpdir(), "pm-e2e-"))}`, "about:blank"], { stdio: "ignore" });
+process.on("exit", () => chrome.kill());
+
+let tabs;
+for (let i = 0; i < 50 && !tabs; i++) {
+  try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); } catch { await sleep(200); }
+}
+const page = tabs.find(t => t.type === "page");
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise(r => ws.addEventListener("open", r));
+let seq = 0;
+const pending = new Map();
+ws.addEventListener("message", e => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+});
+const cdp = (method, params = {}) => new Promise(r => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+async function js(expr) {
+  const r = await cdp("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.result?.exceptionDetails) fail(`js error in ${expr}: ${JSON.stringify(r.result.exceptionDetails).slice(0, 400)}`);
+  return r.result?.result?.value;
+}
+async function until(expr, what, ms = 20000) {
+  for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(150)) if (await js(expr)) return;
+  fail(`timed out waiting for ${what}; page: ${(await js("document.body.innerText")).slice(0, 600)}`);
+}
+const click = sel => js(`document.querySelector(${JSON.stringify(sel)}).click()`);
+const type = (sel, v) => js(`(e => { e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input')); })(document.querySelector(${JSON.stringify(sel)}))`);
+
+await cdp("Runtime.enable");
+await cdp("Network.enable");
+await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+const narrow = async where => { if (!(await js("document.documentElement.scrollWidth <= 390"))) fail(`horizontal scroll on ${where}`); };
+
+// 1. log in, see the work-list
+await cdp("Page.navigate", { url: `${BASE}/#/login` });
+await until("!!document.querySelector('#login-phone')", "login form");
+if (!(await js("document.body.innerText.includes('demo')"))) fail("demo login hint not shown in demo mode");
+await type("#login-phone", "demo");
+await type("#login-pw", "demo");
+await click("#login-btn");
+await until("document.querySelectorAll('.item').length === 3", "3 work-list items");
+await narrow("work-list");
+
+// 2. one case all the way to the PDF
+async function openItem(n) {
+  await js(`location.hash = '#/worklist'`);
+  await until("document.querySelectorAll('.item').length === 3", "work-list");
+  await js(`document.querySelectorAll('.item')[${n}].click()`);
+  await until("!!document.querySelector('#consent-btn')", "case page");
+  await click("#consent-btn");
+  await until("!!document.querySelector('#d-name') && !document.querySelector('#s-family').classList.contains('locked')", "family unlocked");
+  await type("#d-name", "ರಾಮಪ್ಪ");
+  await type("#d-spouse", "ಲಕ್ಷ್ಮಮ್ಮ");
+  await type("#kids .p-name", "ರವಿ");
+  return js("location.hash.split('/')[2]");
+}
+const cid = await openItem(0);
+await narrow("case page");
+await click("#family-btn");
+await until("document.querySelector('#o-family').innerText.includes('✓')", "family saved");
+await type("#l-vil", "ದೊಡ್ಡಮಸ್ಕಲ್");
+await type("#l-sur", "16");
+await click("#land-btn");
+await until("document.querySelector('#o-land').innerText.includes('✓')", "land found");
+await click("#check-btn");
+await until("document.querySelector('#o-check').innerText.includes('1/2')", "heirs shown");
+await click("#readback-btn");
+await until("!!document.querySelector('#confirm-btn')", "read-back text");
+await click("#confirm-btn");
+await until("!document.querySelector('#s-papers').classList.contains('locked')", "papers unlocked");
+await click("#papers-btn");
+await until("!!document.querySelector('#pack-link')", "pack link", 60000);
+const head = await js(`fetch(document.querySelector('#pack-link').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b).slice(0, 4)))`);
+if (head !== "%PDF") fail(`pack is not a PDF: ${head}`);
+await click("#visit-btn");
+await until("document.body.innerText.includes('visit_done')", "visit done stage");
+console.log("ok full case", cid);
+
+// 3. offline family save is kept on the phone and sent once when back online
+const cid2 = await openItem(1);
+await cdp("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+await click("#family-btn");
+await until("!document.querySelector('#offline').hidden", "offline banner");
+if (!(await js(`!!localStorage.getItem('pm_draft_${cid2}')`))) fail("draft not stored");
+await cdp("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+await js("window.dispatchEvent(new Event('online'))");
+await js("window.dispatchEvent(new Event('online'))");   // a second sync attempt must not save twice
+await until(`!localStorage.getItem('pm_draft_${cid2}') && document.querySelector('#offline').hidden`, "draft synced");
+const saved = await js(`fetch('/api/cases/${cid2}').then(r => r.json()).then(c => c.children.map(k => k.name).join(','))`);
+if (saved !== "ರವಿ") fail(`server has children ${saved}`);
+const saves = await js(`fetch('/api/cases/${cid2}/audit').then(r => r.json()).then(a => a.filter(x => x.action === 'record_family' && x.detail === 'ok').length)`);
+console.log("ok offline draft synced", cid2, "family saves:", saves);
+const rows = await js(`fetch('/api/cases/${cid2}').then(r => r.json()).then(c => c.children.length)`);
+if (rows !== 1) fail(`expected 1 child row, got ${rows}`);
+
+// 4. history page
+await js(`location.hash = '#/case/${cid}/history'`);
+await until("document.querySelectorAll('.event').length >= 8", "history events");
+await narrow("history");
+console.log("PASS");
+process.exit(0);
