@@ -66,7 +66,7 @@ flowchart TB
 
 | Layer | Component | Does | State |
 |---|---|---|---|
-| Channels | WhatsApp bot | Voice notes and an RTC photo in, spoken Kannada replies and PDFs out | planned |
+| Channels | WhatsApp bot ([`app/whatsapp.py`](app/whatsapp.py)) | Voice notes or text in; text plus spoken Kannada reply out; PDF pack sent once. Signature-checked webhook (Meta Cloud API) | **built, tested offline**; needs Meta account values in `.env` |
 | | Operator web app ([`app/serve.py`](app/serve.py)) | The village officer or service-centre operator runs a case for a family on one screen: consent, family tree, land, blockers, heirs, read-back, PDF. No AI in this path (cost Rs 0 per case). Standard library only | **built** |
 | Language | Sarvam `saaras` | Kannada speech to text (`saaras:v3`), [`engine/voice.py`](engine/voice.py) | **built** |
 | | Sarvam `bulbul:v4-flash` | Kannada text to speech (voice `chaitra_kn_conversation`), [`engine/voice.py`](engine/voice.py) | **built** |
@@ -77,7 +77,7 @@ flowchart TB
 | | [`engine/blockers.py`](engine/blockers.py) | Live: pending RCCMS case, mutation in progress, e-Pouthi already filed. A failed lookup is `unknown`, never green | **built, live** |
 | | [`engine/bhoomi.py`](engine/bhoomi.py) | Live current owners for a survey/hissa from Bhoomi's public View RTC page | **built, live** |
 | | [`engine/papers.py`](engine/papers.py) | PDF pack: heirs and shares, blockers, checklist, OTP-day list, family tree drawing, affidavit draft, separate consent page for a daughter giving up her share | **built** |
-| | Tracker | MR number on e-Chawadi until the new RTC | planned (reuses `blockers.py`) |
+| | Tracker ([`engine/tracker.py`](engine/tracker.py)) | After the visit: not started / in progress (pending ಪೌತಿ entry) / done (all heirs on Bhoomi's RTC). Warns when someone else's sale or gift is pending on the same survey | **built, live** |
 | Data | e-Chawadi | Public revenue portal. Since Nov 2026 it returns HTML cards, which we parse | live |
 | | Survey index | About 9M survey numbers mapped to portal codes, from the author's cadastral crawl. **Not in this repo** (set `PAUTI_DB`) | local |
 
@@ -133,6 +133,6 @@ Shortlisted for the Tech4Bharat 2026 prototype round. Building now.
 | Agent + papers | built, text chat in Kannada; consent first, delete on request, code-written read-back before papers, demo mode with a made-up record (`PAUTI_DEMO=1`); offline test `engine/test_agent.py` (fake Bhoomi record, no real people) |
 | Kannada voice | built: voice note in, spoken reply out (`engine/voice.py`). Speak-and-transcribe round trip on 10 lines: 93% character match, all names exact; numbers come back as words, the agent converts them |
 | Operator app | built, local (`PAUTI_DEMO=1 python app/serve.py`); tested in-process (`app/test_serve.py`) and clicked through in headless Chrome |
-| WhatsApp | not started |
+| WhatsApp | built; offline test `app/test_whatsapp.py` (signature, handshake, voice, PDF once, no phone numbers in files). Not yet run against Meta |
 
 Hard questions (trust, law, privacy, cost, limits) and our answers with evidence: [`docs/hard-questions.md`](docs/hard-questions.md).
