@@ -1,0 +1,13 @@
+.env
+.venv*
+.git
+.superpowers
+**/__pycache__
+*.db
+files
+cases
+data
+deck
+docs
+tools
+tests

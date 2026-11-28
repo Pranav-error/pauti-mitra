@@ -123,8 +123,8 @@ sequenceDiagram
 ```mermaid
 flowchart TB
   subgraph CH["Channels"]
-    WA["WhatsApp bot<br/>app/whatsapp.py"]
-    OP["Operator app<br/>app/serve.py + operator.html"]
+    WA["WhatsApp webhook<br/>server/whatsapp.py"]
+    OP["Officer app (PWA)<br/>server/static, works offline for family entry"]
     CLI["Terminal chat<br/>engine/agent.py"]
   end
 
@@ -135,7 +135,7 @@ flowchart TB
 
   subgraph AG["Agent"]
     LLM["sarvam-105b with tool calling<br/>asks, explains, reads code-written text"]
-    CASE[("Case file (JSON)<br/>saved only after consent")]
+    CASE[("CaseService + database<br/>server/cases.py, SQLite now, PostgreSQL later<br/>gates, audit log, saved only after consent")]
   end
 
   subgraph TOOLS["Tools: code decides"]
@@ -164,9 +164,9 @@ flowchart TB
   WA -->|text| LLM
   CLI --> LLM
   LLM --> TTS --> WA
-  LLM <--> CASE
-  LLM --> CON & FAM & LAND & BLK & HEI & RB & PAP & TRK
-  OP --> CON & FAM & LAND & BLK & HEI & RB & PAP & TRK
+  LLM <-->|"same tools, same gates"| CASE
+  OP -->|"HTTP API, login, village scope"| CASE
+  CASE --> CON & FAM & LAND & BLK & HEI & RB & PAP & TRK
   LAND --> SI
   LAND --> BH
   BLK --> EC
@@ -175,7 +175,9 @@ flowchart TB
   T1 & T2 -.-> SI
 ```
 
-The operator app and the AI agent call **the same tools**. The only difference is who fills in the facts: the officer by typing, or the agent from the conversation.
+The officer app and the AI agent call **the same case service**, so the same rules apply to both: no saving before consent, no confirmation before the read-back, no papers before confirmation, and any family change needs a fresh read-back. The only difference is who fills in the facts: the officer by typing, or the agent from the conversation.
+
+Everything runs as **one server** (`server/`, FastAPI). Land, court-case and messaging lookups go through swappable connectors (`server/ports.py`): `demo` (made-up records) and `public` (live Bhoomi and e-Chawadi, at most 1 request a second per portal, cached 24 hours). Official government connectors (Kutumba family registry, official Bhoomi/RCCMS access, e-Janma deaths, state login) plug into the same slots later; they need agreements with the departments, so they are not built.
 
 ## 5. How a case moves
 
@@ -215,9 +217,13 @@ stateDiagram-v2
 
 | Layer | Component | What it does | State |
 |---|---|---|---|
-| Channels | [`app/whatsapp.py`](app/whatsapp.py) | Meta Cloud API webhook. Checks the `X-Hub-Signature-256` signature, answers 200 at once, and handles each message in a worker thread. Voice note in: text plus spoken reply out. PDF sent once. Case files are named by a hash, never the phone number | Built, tested offline; needs Meta values in `.env` |
-| | [`app/serve.py`](app/serve.py) + [`app/operator.html`](app/operator.html) | One-screen bilingual operator app: consent, nested family tree, land, blockers, heirs, read-back, PDF, track, delete. Standard library only, binds 127.0.0.1 | Built, tested |
-| | [`engine/agent.py`](engine/agent.py) | The agent loop (sarvam-105b, `reasoning_effort=low`) with 10 tools. Terminal chat, `--script` for scripted runs, `PAUTI_DEMO=1` for a made-up land record | Built |
+| Server | [`server/cases.py`](server/cases.py) | The case service: the only writer of case data. Enforces the gates, writes an audit row for every action (no names in it), stores the family as rows, keeps the heir result with the rules version | Built, tested |
+| | [`server/api.py`](server/api.py) + [`server/auth.py`](server/auth.py) | HTTP API. Officer login (scrypt passwords, signed session cookie, 5 failed logins then a 15-minute wait), roles (operator, officer, supervisor read-only, admin), each officer sees only their villages (another village's case is a 404), 120 requests a minute per user, work-list CSV import (Excel files ok), supervisor dashboard | Built, tested |
+| | [`server/jobs.py`](server/jobs.py) | Daily job: checks a seventh of the visited cases each day, so each is tracked weekly. A stage change notifies the family on WhatsApp and the officer's work-list; someone else's pending sale is marked urgent. Deletes a case 90 days after the transfer is done | Built, tested |
+| | [`server/db.py`](server/db.py), [`server/admin.py`](server/admin.py) | Tables (SQLite now, PostgreSQL by changing `DATABASE_URL`). Admin commands: add users, import the work-list, seed demo data, encrypted backup and restore | Built, tested |
+| Channels | [`server/static/`](server/static/) | Officer app (PWA, installable on a phone): work-list with stage filters, the 6-step case screen, history, dashboard. Kannada first, large buttons. Saves the family on the phone when offline and sends it once when back online | Built, tested in headless Chrome |
+| | [`server/whatsapp.py`](server/whatsapp.py) | Meta Cloud API webhook on the same server. Checks the `X-Hub-Signature-256` signature, answers 200 at once, handles each message in a worker thread. Voice note in: text plus spoken reply out. PDF sent once. The phone number is stored only hashed and encrypted | Built, tested offline; needs Meta values |
+| | [`engine/agent.py`](engine/agent.py) | The agent loop (sarvam-105b, `reasoning_effort=low`) with 11 tools, each a case-service call. Terminal chat, `--script` for scripted runs, `PAUTI_DEMO=1` for a made-up land record | Built |
 | Language | [`engine/voice.py`](engine/voice.py) | Speech to text with `saaras:v4` and domain keyterms (ಹಿಸ್ಸಾ, ಸರ್ವೆ ನಂಬರ್, ಪೌತಿ...). Text to speech with `bulbul:v4-flash`, voice `chaitra_kn_conversation`. Spells out fractions before speaking. `--roundtrip` scores speech recognition | Built |
 | Tools | [`engine/heirs.py`](engine/heirs.py) | Heir rules engine: returns heirs and exact fractions, or raises `NeedsReview` with the reason | Built, 11 tests |
 | | [`engine/bhoomi.py`](engine/bhoomi.py) | Walks Bhoomi's public View RTC form (no login, no captcha) to get the current owners, extents and flags. One retry on timeout | Built, live |
@@ -231,7 +237,7 @@ stateDiagram-v2
 | | e-Chawadi | Live RCCMS, mutation register, e-Pouthi. Returns HTML cards, which we parse | Public portal |
 | | Survey index | About 9M survey numbers mapped to district/taluk/hobli/village codes, from the author's cadastral crawl | **Not in this repo** (`PAUTI_DB`) |
 
-**Agent tools:** `record_consent`, `record_family`, `find_land`, `check_blockers`, `compute_heirs`, `read_back`, `confirm_details`, `make_papers`, `track_transfer`, `forget_case`.
+**Agent tools:** `record_consent`, `record_family`, `find_land`, `check_blockers`, `compute_heirs`, `read_back`, `confirm_details`, `make_papers`, `track_transfer`, `forget_case`, `request_visit` (puts a WhatsApp family on their village officer's work-list).
 
 ## 7. Design rules: code decides, AI talks
 
@@ -312,12 +318,16 @@ The range exists because Sarvam's own pricing pages disagree. Speaking replies i
 | Test | What it covers |
 |---|---|
 | `engine/test_heirs.py` | 11 cases. Each was also run against a deliberately broken version of the rules, and the test failed as it should |
-| `engine/test_agent.py` | Every agent tool with a fake Bhoomi record, no AI. Consent gate, ask-don't-guess on hissa, read-back gate, owner mismatch, Bhoomi down, delete |
-| `app/test_serve.py` | Operator API flow, gates, PDF, delete |
-| `app/test_whatsapp.py` | Signature, Meta handshake, forged POSTs rejected, voice in/out, PDF once, no phone numbers in file names |
+| `tests/test_cases.py` | Case service: consent gate, ask-don't-guess on hissa, read-back and confirm gates, a family change resets confirmation, owner mismatch, Bhoomi down, Muslim case to review, delete removes rows and PDF, one audit row per action, offline save sent twice is saved once, duplicate names refused |
+| `tests/test_api.py` | Login, rate limits, another village's case is 404, supervisor can't change anything, Excel work-list import, dashboard, PDF download, a crash returns no stack trace |
+| `tests/test_agent_tools.py` | The agent's tools on the case service, with a scripted fake model; `request_visit` |
+| `tests/test_whatsapp.py` | Signature, Meta handshake, forged POSTs rejected, voice in/out, PDF once, no phone number in clear anywhere in the database |
+| `tests/test_jobs.py` | Tracking only after the visit, spread over the week, alerts on change, urgent alert for someone else's sale, portal down changes nothing, purge after 90 days only |
+| `tests/test_auth.py`, `tests/test_adapters.py`, `tests/test_db.py`, `tests/test_backup.py` | Passwords, sessions, village scope; portal rate limit and cache; tables; encrypted backup and restore |
+| `tests/e2e_pwa.mjs` | The officer app in headless Chrome at phone width: login, a full case to the PDF, an offline family save synced once, history |
 | `engine/tracker.py` | Self-check of the stages, including "a sale is not their pouthi" |
 
-The operator page was also clicked through in headless Chrome.
+Run all: `.venv313/bin/pytest tests` (74 tests) and `tests/run_e2e.sh`. The Docker image was built and the same browser test passed against it.
 
 ## 11. Trust, privacy and safety
 
@@ -349,13 +359,24 @@ Twenty harder questions (trust, law, fraud, cost, scale), with answers and evide
 
 ## 13. Run it
 
-**Needs:**
-- Python 3.10+ (a virtual env is suggested).
+**Easiest: Docker** (Chromium and Kannada fonts included, demo data):
+
+```bash
+docker build -t pauti .
+docker run -p 8000:8000 -e PAUTI_SECRET=any-long-secret \
+  -e PAUTI_FERNET_KEY=$(python3 -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())") pauti
+# open http://localhost:8000, log in with demo / demo
+```
+
+**Public demo on Render:** connect the repo as a Blueprint (`render.yaml`). It runs with made-up records only and sets `PAUTI_SECRET` itself; set `PAUTI_FERNET_KEY` in the dashboard. A real pilot runs on an India-hosted server instead: see [docs/deploy-india-vm.md](docs/deploy-india-vm.md).
+
+**Without Docker, needs:**
+- Python 3.13 (3.10+ for the engine scripts alone).
 - Google Chrome, for PDFs.
 - Tesseract with the `kan` and `eng` models, for the RTC reader only.
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3.13 -m venv .venv313 && .venv313/bin/pip install -r requirements.txt
 ```
 
 **`.env`** (gitignored, never commit it):
@@ -366,12 +387,20 @@ WA_TOKEN=...               # WhatsApp: system user token
 WA_PHONE_ID=...            # WhatsApp: phone number id
 WA_APP_SECRET=...          # WhatsApp: app secret (checks Meta's signature)
 WA_VERIFY=...              # WhatsApp: any word, also entered in Meta's webhook settings
+PAUTI_SECRET=...           # server: signs login sessions (any long random string)
+PAUTI_FERNET_KEY=...       # server: encrypts phone numbers and backups (Fernet key)
 ```
 
 **Environment variables:**
 
 | Variable | What it does |
 |---|---|
+| `PAUTI_ADAPTERS` | `demo` (made-up records, default) or `public` (live Bhoomi and e-Chawadi) |
+| `DATABASE_URL` | Default `sqlite:///pauti.db`; a `postgresql://` URL works too |
+| `PAUTI_FILES` | Where the server keeps PDFs (default `files/`, gitignored) |
+| `PAUTI_JOBS=1` | Run the daily tracking and retention job |
+| `RETENTION_DAYS`, `TRACK_INTERVAL_DAYS`, `PORTAL_RATE` | 90, 7 and 1 request/second by default |
+| `SURVEY_DB` | Survey index for the server's `public` connectors (same file as `PAUTI_DB`) |
 | `PAUTI_DB` | Path to the survey index SQLite (not in the repo) |
 | `PAUTI_CASES` | Where case files and PDFs go (default `cases/`, gitignored) |
 | `PAUTI_DEMO=1` | Made-up land record, no network for land and blockers |
@@ -380,8 +409,14 @@ WA_VERIFY=...              # WhatsApp: any word, also entered in Meta's webhook 
 **Commands:**
 
 ```bash
-# Operator app (village officer / service centre). Open http://127.0.0.1:8765
-PAUTI_DEMO=1 .venv/bin/python app/serve.py
+# The server: officer app + API + WhatsApp webhook. Open http://127.0.0.1:8000
+.venv313/bin/python -m server.admin seed-demo        # demo officer (demo / demo) and 3 made-up work-list items
+.venv313/bin/uvicorn server.main:app --port 8000
+
+# Admin
+.venv313/bin/python -m server.admin add-user --name N --phone P --role officer --password X --village <village code>
+.venv313/bin/python -m server.admin import-worklist worklist.csv     # village_code,survey,hissa,owner_name
+.venv313/bin/python -m server.admin backup backup.enc
 
 # Kannada chat in the terminal (uses Sarvam)
 PAUTI_DEMO=1 .venv/bin/python engine/agent.py
@@ -390,21 +425,17 @@ PAUTI_DEMO=1 .venv/bin/python engine/agent.py --script my_lines.txt   # one user
 # Voice notes as files: each note is one turn, replies saved as .mp3
 .venv/bin/python engine/voice.py note1.ogg note2.ogg
 
-# WhatsApp webhook (after Meta setup), exposed through a tunnel
-.venv/bin/python app/whatsapp.py
-cloudflared tunnel --url http://127.0.0.1:8766       # register <tunnel>/webhook in Meta
+# WhatsApp: set the WA_* values, start the server, expose it through a tunnel
+cloudflared tunnel --url http://127.0.0.1:8000       # register <tunnel>/webhook in Meta
 
 # Live checks on real public data (needs PAUTI_DB)
 python3 engine/blockers.py 938328 23                 # village LGD code or name, survey
 python3 engine/bhoomi.py                             # one live owner lookup
 python3 engine/tracker.py cases/<case>.json          # stage of a transfer
 
-# Tests
-python3 engine/test_heirs.py
-.venv/bin/python engine/test_agent.py
-.venv/bin/python app/test_serve.py
-.venv/bin/python app/test_whatsapp.py
-python3 engine/tracker.py && .venv/bin/python engine/voice.py && (cd engine && python3 papers.py)
+# Tests (the engine self-checks run inside pytest too)
+.venv313/bin/pytest tests
+tests/run_e2e.sh                                     # officer app in headless Chrome
 
 # Measurement tools
 python3 tools/eval_reader.py RTC_DIR $PAUTI_DB        # tier-1 reader vs labels
@@ -424,13 +455,21 @@ python3 tools/make_rtcs.py OUT_DIR 60                 # synthetic labelled RTCs 
 ## 14. Repo layout
 
 ```
-app/
-  serve.py            operator app server (standard library)
-  operator.html       operator screen (bilingual)
+server/
+  main.py             ASGI entry point (uvicorn server.main:app)
+  api.py              HTTP API, roles, village scope, rate limits
+  cases.py            case service: workflow, gates, audit
+  auth.py, admin.py   login, users, work-list import, backups
+  db.py               tables (SQLite / PostgreSQL)
+  ports.py            connector slots; adapters/ = demo and public portals
+  jobs.py             weekly tracking with alerts, retention purge
   whatsapp.py         WhatsApp Cloud API webhook
-  test_serve.py, test_whatsapp.py
+  say.py              Kannada sentences written by code
+  static/             officer PWA (HTML, JS, service worker)
+tests/                pytest suite + e2e_pwa.mjs (headless Chrome)
+Dockerfile, render.yaml
 engine/
-  agent.py            agent loop, tools, case file, gates, demo mode
+  agent.py            agent loop and its tools (calls the case service)
   heirs.py            heir rules engine        (test_heirs.py)
   bhoomi.py           live RTC owners from Bhoomi
   blockers.py         live e-Chawadi checks
@@ -439,7 +478,6 @@ engine/
   voice.py            Sarvam speech in / out
   rtc_reader.py       tier-1 RTC photo reader (Tesseract + rules)
   agent_match.py      name matching against RTC owners
-  test_agent.py       tools without AI or network
 tools/                measurement: eval_reader, compare_ocr, photo_sim, stress_stt, make_rtcs
 docs/
   problem.md          the problem, numbers, sources
@@ -479,8 +517,12 @@ Shortlisted for the Tech4Bharat 2026 prototype round (submission due 13 Dec 2026
 | Agent (Kannada, tools, gates, code-written facts) | Built; full demo case runs end to end |
 | Papers pack (bilingual PDF) | Built |
 | Kannada voice (speech in, speech out) | Built; measured under phone, noise and speed |
-| Operator app | Built; tested and clicked through in a browser |
+| Server (API, database, login, village scope, audit, gates) | Built, 74 tests |
+| Officer app (PWA, offline family entry) | Built; tested in headless Chrome at phone width |
+| Weekly tracking with alerts, 90-day purge | Built, tested with demo data |
+| Docker image, Render blueprint | Built; image tested locally; Render deploy not done yet |
 | WhatsApp channel | Built and tested offline; not yet connected to a Meta account |
+| Government connectors (Kutumba, official Bhoomi, e-Janma, state login) | Not built: need department agreements; slots ready in `server/ports.py` |
 | Transfer tracker | Built, live |
 | RTC photo reader | Built and measured; not yet connected to the channels |
 | Lawyer review, real speakers, real photos, officer pilot | Not done yet (needs people) |

@@ -1,0 +1,21 @@
+# Render Blueprint: the public demo. Made-up records only (PAUTI_ADAPTERS=demo), never real families.
+# Free plan: the disk is wiped on every restart, so the demo data is re-seeded at start.
+services:
+  - type: web
+    name: pauti-mitra-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: PAUTI_ADAPTERS
+        value: demo
+      - key: PAUTI_JOBS
+        value: "1"
+      - key: DATABASE_URL
+        value: sqlite:////tmp/pauti.db
+      - key: PAUTI_FILES
+        value: /tmp/files
+      - key: PAUTI_SECRET
+        generateValue: true
+      - key: PAUTI_FERNET_KEY   # set in the dashboard: python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"
+        sync: false

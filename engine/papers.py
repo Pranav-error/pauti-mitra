@@ -213,7 +213,7 @@ def write(case, out_path):
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as t:
         t.write(page)
     try:
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", *os.environ.get("CHROME_ARGS", "").split(),
                         f"--print-to-pdf={os.path.abspath(out_path)}", "file://" + t.name],
                        check=True, capture_output=True, timeout=90)
     finally:

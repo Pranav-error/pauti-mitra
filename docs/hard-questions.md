@@ -59,17 +59,22 @@ Questions a judge, a revenue officer or a family will ask, with our answer and t
 ## Privacy
 
 **10. Where is the family's data, and under what consent?** Green.
-- The agent asks for consent first, and nothing is written to disk before it.
-- "Delete my data" removes the case file and the papers.
+- Both the agent and the officer app ask for consent first; the server refuses to save anything before it (`server/cases.py`).
+- "Delete my data" removes the case rows, the chat history and the papers. The audit log keeps only that a deletion happened, with no names.
+- A finished case is deleted automatically 90 days after the transfer is done.
+- WhatsApp phone numbers are stored only hashed (to find the chat) and encrypted (to reply), never in clear.
+- Officers log in and see only their own villages; every action is in the audit log.
 - We never ask for Aadhaar numbers or OTPs.
 - e-Pouthi lookups report only whether a record exists, never heirs' Aadhaar or mobile numbers.
-- All of this is tested in `engine/test_agent.py`.
+- Tested in `tests/test_cases.py`, `tests/test_api.py`, `tests/test_whatsapp.py` and `tests/test_jobs.py`.
 
 ## Technology
 
 **11. You read a government website. What if it's down or changes?** Green for outages; a real data agreement is still needed.
 - Lookups retry once.
 - If Bhoomi is down, the case carries on and the land is marked "not yet checked" in the pack (tested).
+- Public portals get at most 1 request a second from us, and answers are reused for 24 hours (`server/adapters/`).
+- If a portal is down during weekly tracking, the case's stage is left as it was and no alert is sent (tested).
 - **Needs people:** for production, an agreed data feed from the Revenue Department.
 
 **12. Does the voice work for rural speakers?** Partly measured; real speakers still needed.
