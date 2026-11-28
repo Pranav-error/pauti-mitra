@@ -68,8 +68,8 @@ flowchart TB
 |---|---|---|---|
 | Channels | WhatsApp bot | Voice notes and an RTC photo in, spoken Kannada replies and PDFs out | planned |
 | | Operator web app | The village officer or CSC operator runs a case for a family, one village list at a time | planned |
-| Language | Sarvam `saaras` | Kannada speech to text | key verified (`sarvam_check.py`) |
-| | Sarvam `bulbul` | Kannada text to speech | planned |
+| Language | Sarvam `saaras` | Kannada speech to text (`saaras:v3`), [`engine/voice.py`](engine/voice.py) | **built** |
+| | Sarvam `bulbul:v4-flash` | Kannada text to speech (voice `chaitra_kn_conversation`), [`engine/voice.py`](engine/voice.py) | **built** |
 | | [`engine/rtc_reader.py`](engine/rtc_reader.py) | Tesseract + rules, free, ~4 s: finds the record from an RTC photo (80% exact, 90% top-5 on 40 real RTCs) | **built** |
 | | Sarvam Vision | Only when the free reader fails. Reads the RTC photo to find village, survey number and hissa, plus columns 10 and 11. Owners come from Bhoomi's own owner table; the photo is only a cross-check (names overflow on real RTCs) | tested on real RTCs |
 | Agent | `sarvam-105b` with tools | Asks one question at a time, fills the case file, calls the tools, explains results. Never decides who inherits. Asks for hissa or district when Bhoomi has several; stops if the deceased is not on the RTC | **built** ([`engine/agent.py`](engine/agent.py), text chat) |
@@ -131,4 +131,5 @@ Shortlisted for the Tech4Bharat 2026 prototype round. Building now.
 | Sarvam API | key verified |
 | RTC reader | built; Tesseract vs Sarvam on 40 real RTCs in [`docs/karnataka-system.md`](docs/karnataka-system.md) |
 | Agent + papers | built, text chat in Kannada; offline test `engine/test_agent.py` (fake Bhoomi record, no real people) |
-| Kannada voice, WhatsApp, operator app | not started |
+| Kannada voice | built: voice note in, spoken reply out (`engine/voice.py`). Speak-and-transcribe round trip on 10 lines: 93% character match, all names exact; numbers come back as words, the agent converts them |
+| WhatsApp, operator app | not started |

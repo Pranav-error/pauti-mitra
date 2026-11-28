@@ -22,8 +22,18 @@ class Form:
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         self.op.addheaders = [("User-Agent", "Mozilla/5.0")]
         self.pause = pause
-        self.s = self.op.open(U, timeout=40).read().decode("utf-8", "replace")
+        self.s = self._open(U)
         self.v = {}
+
+    def _open(self, url, data=None):
+        """One retry on timeout: the portal often stalls once and then answers."""
+        for attempt in (1, 2):
+            try:
+                return self.op.open(url, data, timeout=45).read().decode("utf-8", "replace")
+            except OSError:  # URLError and socket timeouts both subclass OSError
+                if attempt == 2:
+                    raise
+                time.sleep(3)
 
     def options(self, name):
         m = re.search(r'<select[^>]*name="' + re.escape(P + name) + r'"[^>]*>(.*?)</select>', self.s, re.S)
@@ -37,7 +47,7 @@ class Form:
         if button:
             d[P + button] = BTN[button]
         time.sleep(self.pause)
-        self.s = self.op.open(U, urllib.parse.urlencode(d).encode(), timeout=60).read().decode("utf-8", "replace")
+        self.s = self._open(U, urllib.parse.urlencode(d).encode())
 
 
 def _text(s):
