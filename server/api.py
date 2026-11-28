@@ -160,8 +160,7 @@ def create_app(settings, adapters=None) -> FastAPI:
                 item = cn.execute(sa.select(db.worklist_items).where(db.worklist_items.c.id == wid)).mappings().first()
             if not item or not visible(u, item["village_code"]):
                 raise HTTPException(404, "not found")
-            if item["case_id"]:
-                return {"id": item["case_id"], "existing": True}
+            village = None   # the item's own village is used
         else:
             if village is None and u["villages"] and len(u["villages"]) == 1:
                 village = next(iter(u["villages"]))

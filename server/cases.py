@@ -146,11 +146,20 @@ class CaseService:
         c.execute(db.cases.update().where(db.cases.c.id == cid).values(**vals))
 
     # ---------- actions ----------
+    def _drop_pack(self, c, cid):
+        """The family or land changed: the old PDF is wrong now. Delete it, and let WhatsApp send the new one."""
+        for (path,) in c.execute(sa.select(db.documents.c.path).where(db.documents.c.case_id == cid)):
+            Path(path).unlink(missing_ok=True)
+        c.execute(db.documents.delete().where(db.documents.c.case_id == cid))
+        c.execute(db.conversations.update().where(db.conversations.c.case_id == cid).values(pack_sent=False))
+
     @_audited
     def create(self, c, actor, worklist_item_id=None, village_code=None):
         if worklist_item_id is not None:
             w = c.execute(sa.select(db.worklist_items).where(db.worklist_items.c.id == worklist_item_id)).mappings().first()
-            village_code = village_code or (w["village_code"] if w else None)
+            if w and w["case_id"]:
+                return {"id": w["case_id"], "existing": True}
+            village_code = w["village_code"] if w else village_code   # the item's village always wins
         cid = c.execute(db.cases.insert().values(stage="new", created_by=actor, worklist_item_id=worklist_item_id,
                                                  village_code=village_code)).inserted_primary_key[0]
         if worklist_item_id is not None:
@@ -182,6 +191,7 @@ class CaseService:
                 return {"error": f"names must be unique: {n}"}
             seen.add(n)
         c.execute(db.persons.delete().where(db.persons.c.case_id == cid))
+        self._drop_pack(c, cid)
         pos = iter(range(10**6))
 
         def add(relation, name, sex=None, alive=True, spouse_name=None, parent=None):
@@ -222,6 +232,7 @@ class CaseService:
         p = cands[0]
         dead, *_ = self._family(c, cid)
         r = self.adapters.land.lookup(p, survey, hissa, hint_owner=dead["name"] if dead else None)
+        self._drop_pack(c, cid)
         c.execute(db.land.delete().where(db.land.c.case_id == cid))
         c.execute(db.checks.delete().where(db.checks.c.case_id == cid, db.checks.c.kind == "blocker"))
         base = dict(case_id=cid, village=p.village, place_name=p.place_name, dist=p.dist, taluk=p.taluk, hobli=p.hobli,
@@ -336,21 +347,29 @@ class CaseService:
     @_audited
     def track(self, c, actor, cid):
         r, L = self._row(c, cid), self._land(c, cid)
-        if not L or L["checked_at"] is None:
+
+        def unknown(detail):   # always mark the attempt, so one stuck case can't hog the daily batch
+            c.execute(db.checks.insert().values(case_id=cid, kind="tracking", status="unknown", detail=detail))
+            self._set(c, cid, last_tracked_at=db.now())
+        if not L:
+            unknown("no land")
             return {"error": "find_land first"}
         v = self._view(c, cid)
         try:
             heir_names = [h["name"] for h in papers.heirs_for(v)]
             land = self.adapters.land.lookup(self._place(L), L["survey"], L["hissa"])
-            if land.website_down:
-                raise OSError("Bhoomi down")
+            if land.website_down or not land.found:
+                raise OSError("Bhoomi down or no record")
             muts = self.adapters.revenue.mutations(self._place(L), L["survey"])
         except heirs_mod.NeedsReview:
+            unknown("needs review")
             return {"error": "the revenue office decides heirs for this case"}
         except (OSError, RuntimeError) as e:
-            c.execute(db.checks.insert().values(case_id=cid, kind="tracking", status="unknown", detail=type(e).__name__))
-            self._set(c, cid, last_tracked_at=db.now())
+            unknown(type(e).__name__)
             return {"stage": "unknown", "changed": False, "say_kn": DOWN_KN}
+        if L["checked_at"] is None:   # the land was never checked (portal was down at the visit): it is now
+            c.execute(db.land.update().where(db.land.c.case_id == cid).values(
+                owners=land.owners, info=land.info, hissa=land.hissa, checked_at=db.now(), source=land.info.get("source", "Bhoomi")))
         st, detail, missing = tracker.stage(heir_names, land.owners, muts, L["survey"])
         c.execute(db.checks.insert().values(case_id=cid, kind="tracking", status=st, detail=detail))
         before, after = r["stage"], r["stage"]
@@ -382,6 +401,9 @@ class CaseService:
         for (path,) in c.execute(sa.select(db.documents.c.path).where(db.documents.c.case_id == cid)):
             Path(path).unlink(missing_ok=True)
         c.execute(db.conversations.delete().where(db.conversations.c.case_id == cid))   # chat history holds names
+        w = db.worklist_items   # WhatsApp items hold the family's words: delete; officer items go back to open
+        c.execute(w.delete().where(w.c.case_id == cid, w.c.source == "whatsapp"))
+        c.execute(w.update().where(w.c.case_id == cid).values(case_id=None, status="open", note=None))
         c.execute(db.cases.delete().where(db.cases.c.id == cid))
         return {"deleted": True}
 

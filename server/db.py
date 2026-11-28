@@ -47,7 +47,9 @@ cases = Table("cases", metadata,
               Column("religion", String, default="hindu"), Column("will", Boolean, default=False),
               Column("dispute", Boolean, default=False), Column("ancestral", Boolean, default=False),
               Column("date_of_death", String), Column("applicant", String),
-              Column("relinquish", JSON, default=list), Column("draft_id", String))
+              Column("relinquish", JSON, default=list), Column("draft_id", String),
+              sa.UniqueConstraint("worklist_item_id"),   # one case per work-list item (a double tap can't make two)
+              sqlite_autoincrement=True)                 # never reuse a forgotten case's id (audit rows, file names)
 
 persons = Table("persons", metadata,
                 Column("id", Integer, primary_key=True), _case_fk(),
