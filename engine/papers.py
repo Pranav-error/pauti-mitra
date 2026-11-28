@@ -20,7 +20,7 @@ import tempfile
 
 import heirs as heirs_engine
 
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 REL_KN = {"son": "ಮಗ", "daughter": "ಮಗಳು", "widow": "ಪತ್ನಿ", "husband": "ಪತಿ", "mother": "ತಾಯಿ"}
 STATUS_KN = {"red": "ತಡೆ", "amber": "ಗಮನಿಸಿ", "green": "ಸರಿ", "unknown": "ಗೊತ್ತಿಲ್ಲ"}
 e = html.escape

@@ -1,2 +1,9 @@
+fastapi
+uvicorn
+sqlalchemy>=2
+cryptography
+httpx
+python-multipart
+pytest
+pillow
 sarvamai
-pillow  # tools/make_rtcs.py only

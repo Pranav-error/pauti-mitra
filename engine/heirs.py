@@ -15,6 +15,7 @@ Case shape (what the agent fills in from the conversation):
 """
 from fractions import Fraction
 
+RULES_VERSION = "hsa1956-2005+isa1925.v1"   # stored with every result; bump when a rule changes
 # The Act covers Hindus, Buddhists, Jains and Sikhs (s.2).
 COVERED = {"hindu", "buddhist", "jain", "sikh"}
 CHILD = {"M": "son", "F": "daughter"}

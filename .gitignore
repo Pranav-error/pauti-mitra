@@ -3,3 +3,7 @@
 __pycache__/
 .DS_Store
 cases/
+.venv313/
+*.db
+files/
+.superpowers/
