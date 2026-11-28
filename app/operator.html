@@ -97,6 +97,7 @@
 <section id="s-papers" class="locked">
   <h2>6. ಕಾಗದಪತ್ರ / Papers</h2>
   <button onclick="papers()">ಪ್ಯಾಕ್ ತಯಾರಿಸಿ / Make pack</button>
+  <button class="ghost" onclick="track()">ಸ್ಥಿತಿ ನೋಡಿ / Track transfer</button>
   <button class="ghost" onclick="forget()">ಎಲ್ಲ ಅಳಿಸಿ / Delete all</button>
   <div class="out" id="o-papers"></div>
 </section>
@@ -203,6 +204,12 @@ async function papers() {
   const r = await api("papers");
   if (r.error) return show("o-papers", r.error, true);
   show("o-papers", `<p>✓ <a href="/pack/${encodeURIComponent(CID)}" target="_blank">ಪ್ಯಾಕ್ ತೆರೆಯಿರಿ / Open pack (PDF)</a></p>`);
+}
+async function track() {
+  show("o-papers", "…");
+  const r = await api("track");
+  if (r.error) return show("o-papers", r.error, true);
+  show("o-papers", `<p class="say">${esc(r.say_kn)}</p><p><small>${esc(r.stage)} · ${esc(r.detail || "")}</small></p>`);
 }
 async function forget() {
   await api("forget");

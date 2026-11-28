@@ -20,6 +20,7 @@ handle("/api/readback", {"id": cid}); handle("/api/confirm", {"id": cid})
 pdf = handle("/api/papers", {"id": cid})["pdf"]
 assert os.path.exists(pdf)
 assert "error" in handle("/api/nope", {"id": cid}) and "error" in handle("/api/heirs", {"id": "other"})
+assert handle("/api/track", {"id": cid})["stage"] == "not_started"                         # demo record
 handle("/api/forget", {"id": cid})
 assert not os.path.exists(pdf)
 print("ok")

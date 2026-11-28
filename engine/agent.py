@@ -60,6 +60,7 @@ Rules:
 - When a tool result has "say_kn", say that text exactly as written. Do not change, shorten or add to facts, names, shares or statuses.
 - Before make_papers: call read_back, say its say_kn, and wait. Call confirm_details only after they say yes. make_papers refuses until then.
 - If find_land fails because the website is down, carry on with the family details; papers can be made with the land marked "not yet checked".
+- If the family asks how their transfer is going (after the visit), call track_transfer and say its say_kn.
 - When heirs and land are known, call make_papers and tell them what is in the pack (heirs, family tree drawing, affidavit draft, checklist, OTP-day list).
 """
 
@@ -101,6 +102,8 @@ TOOLS = [
     {"type": "function", "function": {"name": "confirm_details", "description": "Call only after the family said the read-back names and land details are correct.",
      "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "forget_case", "description": "Delete everything saved for this family (case file and papers).",
+     "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "track_transfer", "description": "After the officer's visit: where is the transfer now (not started, in progress, done, or someone else's transfer pending).",
      "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "make_papers", "description": "Make the PDF pack for the family.",
      "parameters": {"type": "object", "properties": {}}}},
@@ -263,6 +266,21 @@ class Case:
         self.d["read_back_done"] = True
         return {"say_kn": f"ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ. ತೀರಿಕೊಂಡವರು: {d.get('name')}. {heirs_txt} ಜಮೀನು: {L.get('village', '?')} ಗ್ರಾಮ, "
                           f"ಸರ್ವೆ ನಂಬರ್ {L.get('survey', '?')}, ಹಿಸ್ಸಾ {L.get('hissa') or '?'}. ಇದು ಸರಿಯೇ?"}
+
+    def track_transfer(self):
+        """After the visit: not_started / in_progress / other_transfer / done, from live Bhoomi + e-Chawadi."""
+        import tracker
+        L = self.d.get("land", {})
+        if L.get("demo"):
+            return {"stage": "not_started", "say_kn": tracker.SAY["not_started"], "detail": "demo record"}
+        if not L.get("vlg"):
+            return {"error": "find_land first"}
+        try:
+            r = tracker.track(self.d)
+        except OSError:
+            return {"stage": "unknown", "say_kn": "ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ನೋಡುತ್ತೇವೆ."}
+        self.d["tracking"] = r
+        return r
 
     def make_papers(self):
         if "deceased" not in self.d:

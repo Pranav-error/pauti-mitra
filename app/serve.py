@@ -20,7 +20,7 @@ import agent  # noqa: E402
 
 CASES = {}  # id -> agent.Case  # ponytail: in-memory registry, one operator per process; a DB when several share it
 ACTIONS = {"consent": "record_consent", "family": "record_family", "land": "find_land", "blockers": "check_blockers",
-           "heirs": "compute_heirs", "readback": "read_back", "confirm": "confirm_details", "papers": "make_papers",
+           "heirs": "compute_heirs", "readback": "read_back", "confirm": "confirm_details", "papers": "make_papers", "track": "track_transfer",
            "forget": "forget_case"}
 
 
