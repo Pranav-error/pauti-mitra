@@ -4,7 +4,7 @@ Layout follows the real RTC in the IIHS/DoLR report (Annexure 1): 13 columns, ow
 mutation history in col 10, rights and liabilities in col 11. All names and numbers are made up.
 Each image NNN.jpg comes with NNN.json (the ground truth), so the RTC reader can be scored.
 
-Run: .venv/bin/python tools/make_rtcs.py OUT_DIR [N]   (needs Google Chrome and Pillow)
+Run: .venv313/bin/python tools/make_rtcs.py OUT_DIR [N]   (needs Google Chrome and Pillow)
 """
 import json
 import random

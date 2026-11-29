@@ -419,11 +419,11 @@ PAUTI_FERNET_KEY=...       # server: encrypts phone numbers and backups (Fernet 
 .venv313/bin/python -m server.admin backup backup.enc
 
 # Kannada chat in the terminal (uses Sarvam)
-PAUTI_DEMO=1 .venv/bin/python engine/agent.py
-PAUTI_DEMO=1 .venv/bin/python engine/agent.py --script my_lines.txt   # one user message per line
+PAUTI_DEMO=1 .venv313/bin/python engine/agent.py
+PAUTI_DEMO=1 .venv313/bin/python engine/agent.py --script my_lines.txt   # one user message per line
 
 # Voice notes as files: each note is one turn, replies saved as .mp3
-.venv/bin/python engine/voice.py note1.ogg note2.ogg
+.venv313/bin/python engine/voice.py note1.ogg note2.ogg
 
 # WhatsApp: set the WA_* values, start the server, expose it through a tunnel
 cloudflared tunnel --url http://127.0.0.1:8000       # register <tunnel>/webhook in Meta

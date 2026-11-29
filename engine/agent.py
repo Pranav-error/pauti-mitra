@@ -3,8 +3,8 @@
 The LLM (sarvam-105b) asks one question at a time and calls tools. It never decides who inherits or what
 blocks the transfer: compute_heirs (heirs.py) and check_blockers (blockers.py) do, from code and live data.
 
-Run:  .venv/bin/python engine/agent.py                 (chat in the terminal)
-      .venv/bin/python engine/agent.py --script FILE   (one user message per line; for demos and tests)
+Run:  .venv313/bin/python engine/agent.py                 (chat in the terminal)
+      .venv313/bin/python engine/agent.py --script FILE   (one user message per line; for demos and tests)
 Needs SARVAM_API_KEY (.env) and PAUTI_DB (survey index).
 """
 import json
