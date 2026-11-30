@@ -210,6 +210,13 @@ def create_app(settings, adapters=None) -> FastAPI:
             return JSONResponse({"error": f"bad fields: unknown {sorted(extra)}, missing {sorted(missing)}"}, status_code=422)
         return reply(method(actor(u), cid, **body))
 
+    @app.post("/api/ask")
+    def ask(body: dict = Body(...), u=Depends(user)):
+        q = body.get("question")
+        if not isinstance(q, str) or not q.strip():
+            return JSONResponse({"error": "bad question"}, status_code=422)
+        return service.process_helper.ask(q, f"user-{u['id']}")
+
     @app.get("/api/dashboard")
     def dashboard(u=Depends(user)):
         if u["role"] not in ("supervisor", "admin"):

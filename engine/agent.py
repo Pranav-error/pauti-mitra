@@ -57,6 +57,7 @@ Rules:
 - If find_land fails because the website is down, carry on with the family details; papers can be made with the land marked "not yet checked".
 - If the family asks how their transfer is going (after the visit), call track_transfer and say its say_kn.
 - If the family wants the village officer to visit, call request_visit.
+- For a general question about the process (documents, steps, how long, objections, a word they don't know), call ask_procedure and say its say_kn. Never use it for this family's heirs, shares or land.
 - When heirs and land are known, call make_papers and tell them what is in the pack (heirs, family tree drawing, affidavit draft, checklist, OTP-day list).
 """
 
@@ -103,6 +104,8 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "request_visit", "description": "The family wants the village officer to visit: put this case on the officer's work-list.",
      "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "ask_procedure", "description": "General questions about the pouthi process: documents, steps, time, objections, what a term means. NOT for this family's heirs, shares or land.",
+     "parameters": {"type": "object", "properties": {"question": {"type": "string"}}, "required": ["question"]}}},
     {"type": "function", "function": {"name": "make_papers", "description": "Make the PDF pack for the family.",
      "parameters": {"type": "object", "properties": {}}}},
 ]
@@ -158,6 +161,10 @@ class AgentTools:
 
     def request_visit(self):
         return self._do("request_visit")
+
+    def ask_procedure(self, question):
+        # general process knowledge only; the family's own heirs, shares and land never come from here
+        return self.service.process_helper.ask(str(question), f"case-{self.case_id}")
 
 
 def chat(tools, messages, client, log=print):

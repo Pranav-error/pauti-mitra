@@ -74,7 +74,10 @@ async function worklist() {
     <div class="row"><label>ಗ್ರಾಮ / Village<select id="f-vil"><option value="">ಎಲ್ಲ / all</option>${villages.map(v => `<option ${q.get("village") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
     <label>ಹಂತ / Stage<select id="f-stage"><option value="">ಎಲ್ಲ / all</option>${stages.map(s => `<option value="${s}" ${q.get("stage") === s ? "selected" : ""}>${esc(STAGE_KN[s])} · ${s}</option>`).join("")}</select></label></div>
     ${ME.role === "supervisor" ? "" : `<button class="ghost" id="walkin-btn" type="button">+ ಹೊಸ ಕುಟುಂಬ (ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ) / New walk-in case</button>`}
-    <div id="items">${r.items.length ? "" : `<p class="muted">ಏನೂ ಇಲ್ಲ / Nothing here</p>`}</div></section>`;
+    <div id="items">${r.items.length ? "" : `<p class="muted">ಏನೂ ಇಲ್ಲ / Nothing here</p>`}</div></section>
+    <section><h2>ಪ್ರಕ್ರಿಯೆ ಬಗ್ಗೆ ಕೇಳಿ / Ask about the process <small>ದಾಖಲೆ, ಸಮಯ, ಹಂತಗಳು / documents, time, steps</small></h2>
+    <div class="row"><label class="wide">ಪ್ರಶ್ನೆ / Question<input id="ask-q" maxlength="1000"></label></div>
+    <button id="ask-btn" type="button">ಕೇಳಿ / Ask</button><div class="out" id="o-ask"></div></section>`;
   for (const it of r.items) {
     const b = document.createElement("button");
     b.type = "button";
@@ -88,6 +91,14 @@ async function worklist() {
     };
     $("items").appendChild(b);
   }
+  $("ask-btn").onclick = async () => {
+    const q = $("ask-q").value.trim();
+    if (!q) return;
+    show("o-ask", "…");
+    const r = await post("/api/ask", {question: q});
+    if (r.error) return show("o-ask", r.error, true);
+    show("o-ask", `<p class="say">${esc(r.say_kn)}</p>${r.source ? `<p class="muted">${esc(r.source)}</p>` : ""}`);
+  };
   const refilter = () => { const p = new URLSearchParams(); if ($("f-vil").value) p.set("village", $("f-vil").value); if ($("f-stage").value) p.set("stage", $("f-stage").value); location.hash = `#/worklist?${p}`; };
   $("f-vil").onchange = $("f-stage").onchange = refilter;
   if ($("walkin-btn")) $("walkin-btn").onclick = async () => {

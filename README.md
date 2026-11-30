@@ -389,7 +389,11 @@ WA_APP_SECRET=...          # WhatsApp: app secret (checks Meta's signature)
 WA_VERIFY=...              # WhatsApp: any word, also entered in Meta's webhook settings
 PAUTI_SECRET=...           # server: signs login sessions (any long random string)
 PAUTI_FERNET_KEY=...       # server: encrypts phone numbers and backups (Fernet key)
+LYZR_API_KEY=...           # optional: process questions (Lyzr knowledge-base agent)
+LYZR_KB_ID=... LYZR_AGENT_ID=...   # written by tools/lyzr_setup.py
 ```
+
+**Process questions (Lyzr):** general questions ("what documents?", "how long?") are answered by a Lyzr knowledge-base agent over our vetted notes in [`kb/`](kb/), with Lyzr's safety policy on (prompt-injection and toxicity checks, phone numbers redacted). Our server also strips long numbers before a question leaves it. It is never used for a family's own heirs, shares or land. If Lyzr isn't set up or doesn't answer, the reply is "ask at the Nadakacheri". Set up once with `.venv313/bin/python tools/lyzr_setup.py`.
 
 **Environment variables:**
 

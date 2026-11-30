@@ -23,6 +23,9 @@ class Settings:
     wa_app_secret: str | None = None
     wa_verify: str | None = None
     jobs: bool = False
+    lyzr_api_key: str | None = None
+    lyzr_agent_id: str | None = None
+    lyzr_kb_id: str | None = None
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -46,4 +49,5 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         wa_token=env.get("WA_TOKEN"), wa_phone_id=env.get("WA_PHONE_ID"),
         wa_app_secret=env.get("WA_APP_SECRET"), wa_verify=env.get("WA_VERIFY"),
         jobs=env.get("PAUTI_JOBS") == "1",
+        lyzr_api_key=env.get("LYZR_API_KEY"), lyzr_agent_id=env.get("LYZR_AGENT_ID"), lyzr_kb_id=env.get("LYZR_KB_ID"),
     )

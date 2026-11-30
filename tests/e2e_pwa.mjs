@@ -62,6 +62,9 @@ await type("#login-pw", "demo");
 await click("#login-btn");
 await until("document.querySelectorAll('.item').length === 3", "3 work-list items");
 await narrow("work-list");
+await type("#ask-q", "ದಾಖಲೆಗಳು ಏನು ಬೇಕು?");
+await click("#ask-btn");
+await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "ask answer (fallback: Lyzr not set up in e2e)");
 await shot("1-worklist");
 
 // 2. one case all the way to the PDF
