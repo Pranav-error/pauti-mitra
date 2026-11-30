@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Pauti Mitra · Prototype</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "Helvetica Neue", Arial, "Noto Sans Kannada", sans-serif; color: #1d1d1f; }
+.s { width: 1280px; height: 720px; padding: 56px 72px; page-break-after: always; position: relative; background: #fff; overflow: hidden; }
+.s:last-child { page-break-after: auto; }
+.k { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #b4532a; font-weight: 700; margin-bottom: 10px; }
+h2 { font-size: 40px; margin: 0 0 28px; font-weight: 700; letter-spacing: -.01em; }
+.src { position: absolute; bottom: 24px; left: 72px; font-size: 13px; color: #8a8a8e; max-width: 1000px; }
+.pg { position: absolute; bottom: 24px; right: 72px; font-size: 13px; color: #8a8a8e; }
+.title { background: #1d1d1f; color: #fff; display: flex; flex-direction: column; justify-content: center; }
+.title h1 { font-size: 92px; margin: 0; letter-spacing: -.02em; }
+.title .sub { font-size: 30px; color: #d6d6d6; margin-top: 18px; max-width: 980px; }
+.chips { display: flex; gap: 12px; margin-top: 44px; flex-wrap: wrap; }
+.chip { border: 1px solid #555; color: #ccc; padding: 10px 18px; border-radius: 999px; font-size: 18px; }
+.chip.live { border-color: #b4532a; color: #fff; background: #b4532a; font-weight: 700; }
+.stat { font-size: 150px; font-weight: 800; color: #b4532a; line-height: .95; letter-spacing: -.03em; }
+.statl { font-size: 28px; margin-top: 14px; max-width: 760px; }
+.stuck { display: flex; gap: 14px; margin-top: 56px; }
+.stuck div { flex: 1; border: 2px solid #ececec; border-radius: 14px; padding: 18px; text-align: center; font-size: 22px; font-weight: 600; color: #6e6e73; }
+.stuck div b { display: block; font-size: 30px; color: #c0392b; margin-bottom: 4px; }
+.phones { display: flex; gap: 22px; justify-content: space-between; }
+.phone { width: 255px; text-align: center; }
+.phone .frame { height: 440px; overflow: hidden; border: 8px solid #1d1d1f; border-radius: 28px; background: #f6f7f5; }
+.phone img { width: 100%; display: block; }
+.phone p { font-size: 17px; margin: 12px 0 0; font-weight: 600; }
+.phone p span { display: block; font-weight: 400; color: #6e6e73; font-size: 15px; }
+.two { display: flex; gap: 28px; }
+.box { flex: 1; border-radius: 16px; padding: 24px 26px; background: #f5f5f7; }
+.box h3 { margin: 0 0 12px; font-size: 24px; }
+.box ul { margin: 0; padding-left: 20px; font-size: 19px; line-height: 1.55; }
+.box.dark { background: #1d1d1f; color: #fff; }
+.box.dark h3 { color: #f3c7ad; }
+.row { display: flex; justify-content: space-between; font-size: 20px; padding: 10px 0; border-top: 1px solid #e3e3e6; }
+.row:first-of-type { border-top: 0; }
+.row span:last-child { font-weight: 700; color: #b4532a; text-align: right; }
+.big { font-size: 64px; font-weight: 800; color: #b4532a; letter-spacing: -.02em; line-height: 1; }
+.cards { display: flex; gap: 22px; }
+.card { flex: 1; border: 2px solid #ececec; border-radius: 16px; padding: 22px 24px; }
+.card h3 { margin: 0 0 14px; font-size: 22px; }
+.card .note { font-size: 15px; color: #6e6e73; margin-top: 12px; line-height: 1.45; }
+.pack { display: flex; gap: 36px; align-items: flex-start; }
+.pack img { width: 430px; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+.pack ol { font-size: 21px; line-height: 1.7; margin: 0; padding-left: 26px; }
+.pack ol span { color: #6e6e73; font-size: 17px; }
+.steps { display: flex; gap: 16px; }
+.step { flex: 1; border-radius: 16px; padding: 22px; background: #f5f5f7; }
+.step h3 { margin: 0 0 6px; font-size: 22px; }
+.step .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 12px; }
+.done { background: #e3f4e8; color: #1e7b3c; } .ppl { background: #fdeee4; color: #b4532a; } .win { background: #eef0fb; color: #3b4cb8; }
+.step ul { margin: 0; padding-left: 18px; font-size: 17px; line-height: 1.55; }
+</style></head><body>
+
+<!-- 1 -->
+<div class="s title">
+  <h1>Pauti Mitra</h1>
+  <div class="sub">Helps Karnataka families move a dead owner's land record into the heirs' names. Kannada first, voice first.</div>
+  <div class="chips">
+    <div class="chip live">Working prototype · pauti-mitra-demo.onrender.com</div>
+    <div class="chip">Tech4Bharat · Theme 1.2 · Real Estate and Land</div>
+    <div class="chip">Team qwerty</div>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="s">
+  <div class="k">The problem</div>
+  <div class="stat">~48 lakh</div>
+  <div class="statl">land records in Karnataka still list an owner who has died.</div>
+  <div class="stuck">
+    <div><b>✕</b>Can't sell</div>
+    <div><b>✕</b>Can't divide</div>
+    <div><b>✕</b>Can't get a loan</div>
+    <div><b>✕</b>Miss schemes</div>
+  </div>
+  <div class="src">Then Revenue Minister via Deccan Herald; other reports put it at 45 to 52 lakh. The government runs the Pauti Khate / e-Pouthi drive to clear it.</div>
+  <div class="pg">2</div>
+</div>
+
+<!-- 3 what we built -->
+<div class="s">
+  <div class="k">What we built</div>
+  <h2>Two ways in, one set of rules, a finished pack out</h2>
+  <svg width="1136" height="470" viewBox="0 0 1136 470" font-family="-apple-system, Helvetica Neue, Arial">
+    <defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a8a8e"/></marker></defs>
+    <rect x="0" y="20" width="250" height="120" rx="16" fill="#f5f5f7"/>
+    <text x="125" y="62" text-anchor="middle" font-size="20" font-weight="700">Village officer app</text>
+    <text x="125" y="88" text-anchor="middle" font-size="15" fill="#6e6e73">phone, Kannada first,</text>
+    <text x="125" y="108" text-anchor="middle" font-size="15" fill="#6e6e73">works offline for family entry</text>
+    <rect x="0" y="170" width="250" height="120" rx="16" fill="#f5f5f7"/>
+    <text x="125" y="212" text-anchor="middle" font-size="20" font-weight="700">Family on WhatsApp</text>
+    <text x="125" y="238" text-anchor="middle" font-size="15" fill="#6e6e73">Kannada voice note in,</text>
+    <text x="125" y="258" text-anchor="middle" font-size="15" fill="#6e6e73">spoken answer out</text>
+    <rect x="320" y="20" width="330" height="270" rx="18" fill="#1d1d1f"/>
+    <text x="485" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">One server</text>
+    <text x="485" y="104" text-anchor="middle" font-size="16" fill="#cfcfcf">nothing saved before consent</text>
+    <text x="485" y="132" text-anchor="middle" font-size="16" fill="#cfcfcf">read back, family says yes,</text>
+    <text x="485" y="154" text-anchor="middle" font-size="16" fill="#cfcfcf">only then papers</text>
+    <text x="485" y="190" text-anchor="middle" font-size="16" fill="#cfcfcf">officers see only their villages</text>
+    <text x="485" y="226" text-anchor="middle" font-size="16" fill="#cfcfcf">every action in an audit log</text>
+    <text x="485" y="262" text-anchor="middle" font-size="16" fill="#f3c7ad">same rules for app and AI agent</text>
+    <line x1="250" y1="80" x2="316" y2="120" stroke="#8a8a8e" stroke-width="3" marker-end="url(#a)"/>
+    <line x1="250" y1="230" x2="316" y2="190" stroke="#8a8a8e" stroke-width="3" marker-end="url(#a)"/>
+    <g font-size="17">
+      <rect x="720" y="10" width="190" height="62" rx="12" fill="#fff" stroke="#b4532a" stroke-width="2"/>
+      <text x="815" y="38" text-anchor="middle" font-weight="800">Current owners</text>
+      <text x="815" y="60" text-anchor="middle" font-size="14" fill="#6e6e73">Bhoomi RTC, live</text>
+      <rect x="720" y="84" width="190" height="62" rx="12" fill="#fff" stroke="#b4532a" stroke-width="2"/>
+      <text x="815" y="112" text-anchor="middle" font-weight="800">Blockers</text>
+      <text x="815" y="134" text-anchor="middle" font-size="14" fill="#6e6e73">e-Chawadi, live</text>
+      <rect x="720" y="158" width="190" height="62" rx="12" fill="#fff" stroke="#b4532a" stroke-width="2"/>
+      <text x="815" y="186" text-anchor="middle" font-weight="800">Heirs and shares</text>
+      <text x="815" y="208" text-anchor="middle" font-size="14" fill="#6e6e73">rules from the Act, in code</text>
+      <rect x="720" y="232" width="190" height="62" rx="12" fill="#fff" stroke="#b4532a" stroke-width="2"/>
+      <text x="815" y="260" text-anchor="middle" font-weight="800">Tracking</text>
+      <text x="815" y="282" text-anchor="middle" font-size="14" fill="#6e6e73">weekly, alerts on change</text>
+      <line x1="650" y1="155" x2="716" y2="41" stroke="#8a8a8e" stroke-width="2" marker-end="url(#a)"/>
+      <line x1="650" y1="155" x2="716" y2="115" stroke="#8a8a8e" stroke-width="2" marker-end="url(#a)"/>
+      <line x1="650" y1="155" x2="716" y2="189" stroke="#8a8a8e" stroke-width="2" marker-end="url(#a)"/>
+      <line x1="650" y1="155" x2="716" y2="263" stroke="#8a8a8e" stroke-width="2" marker-end="url(#a)"/>
+    </g>
+    <rect x="960" y="80" width="176" height="150" rx="18" fill="#b4532a"/>
+    <text x="1048" y="128" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">Family's pack</text>
+    <text x="1048" y="156" text-anchor="middle" font-size="15" fill="#fbe1d4">heirs, family tree,</text>
+    <text x="1048" y="178" text-anchor="middle" font-size="15" fill="#fbe1d4">affidavit draft,</text>
+    <text x="1048" y="200" text-anchor="middle" font-size="15" fill="#fbe1d4">checklist, OTP list</text>
+    <line x1="910" y1="155" x2="956" y2="155" stroke="#8a8a8e" stroke-width="3" marker-end="url(#a)"/>
+    <text x="568" y="350" text-anchor="middle" font-size="19" font-weight="700">The AI talks and explains. Who inherits, and what blocks the transfer, is decided by code and live public data.</text>
+    <text x="568" y="384" text-anchor="middle" font-size="16" fill="#6e6e73">Facts reach the family as sentences written by code; the model reads them out word for word.</text>
+    <text x="568" y="430" text-anchor="middle" font-size="16" fill="#6e6e73">Python, FastAPI, SQLite (PostgreSQL ready) · Sarvam: sarvam-105b, saaras v4 speech in, bulbul v4 speech out · Docker</text>
+  </svg>
+  <div class="pg">3</div>
+</div>
+
+<!-- 4 officer app -->
+<div class="s">
+  <div class="k">The officer app, on a phone</div>
+  <h2>From the work-list to the read-back in six steps</h2>
+  <div class="phones">
+    <div class="phone"><div class="frame"><img src="1-worklist.png"></div><p>Work-list<span>families to visit, by stage</span></p></div>
+    <div class="phone"><div class="frame"><img src="2-family.png"></div><p>Family<span>every child, married daughters too</span></p></div>
+    <div class="phone"><div class="frame"><img src="4-heirs.png"></div><p>Checks and heirs<span>live blockers, exact shares</span></p></div>
+    <div class="phone"><div class="frame"><img src="5-readback.png"></div><p>Read-back<span>family says yes before papers</span></p></div>
+  </div>
+  <div class="src">Screens from the live demo (made-up records). Tested in headless Chrome at phone width.</div>
+  <div class="pg">4</div>
+</div>
+
+<!-- 5 pack -->
+<div class="s">
+  <div class="k">What the family gets</div>
+  <h2>A bilingual pack, ready for the officer's visit</h2>
+  <div class="pack">
+    <img src="7-pack-1.png">
+    <ol>
+      <li>Heirs and shares <span>with each heir's area</span></li>
+      <li>Blockers on this land <span>court case, sale in progress, e-Pouthi filed</span></li>
+      <li>Document checklist</li>
+      <li>Aadhaar OTP-day list <span>who must be reachable on the visit</span></li>
+      <li>Family tree drawing</li>
+      <li>Affidavit draft <span>with a false-affidavit warning</span></li>
+      <li>Giving up a share <span>only later, only by her own registered release deed</span></li>
+    </ol>
+  </div>
+  <div class="pg">5</div>
+</div>
+
+<!-- 6 measured -->
+<div class="s">
+  <div class="k">Measured, not assumed</div>
+  <h2>What we tested</h2>
+  <div class="cards">
+    <div class="card"><h3>Reading RTC images</h3><div class="big">82.5%</div>
+      <div class="note">finds the exact record from a clean RTC image (90% in top 5), 40 real RTCs, 8 districts. Free tier first, Sarvam only when it fails. Phone photos are harder (32.5%), so the photo is a helper, not the main route.</div></div>
+    <div class="card"><h3>Kannada speech</h3><div class="big">96%</div>
+      <div class="note">character match on phone-quality audio; 93% with heavy noise, 95% with noise and fast speech. Numbers are checked against Bhoomi's list and read back.</div></div>
+    <div class="card"><h3>Cost per family</h3><div class="big">₹3 to 8.5</div>
+      <div class="note">for a full WhatsApp voice case; ₹0.33 to 1.24 as text; ₹0 through the officer app.</div></div>
+  </div>
+  <div class="two" style="margin-top:22px">
+    <div class="box dark"><h3>Software checks</h3><ul>
+      <li>89 automated tests, plus a browser test of the whole officer flow at phone width</li>
+      <li>Heir rules: each test also run against deliberately broken rules, and failed as it should</li>
+      <li>An independent review of all the code; every real problem it found was fixed with a test</li>
+    </ul></div>
+  </div>
+  <div class="src">Simulated audio and photos, not yet real village speakers or real phone photos.</div>
+  <div class="pg">6</div>
+</div>
+
+<!-- 7 trust -->
+<div class="s">
+  <div class="k">Trust and privacy</div>
+  <h2>A family's land and names, handled with care</h2>
+  <div class="two">
+    <div class="box"><h3>The family decides</h3><ul>
+      <li>Asked for consent first; nothing saved before it</li>
+      <li>"Delete my data" removes everything about them</li>
+      <li>Deleted automatically 90 days after the transfer is done</li>
+      <li>Never asks for Aadhaar numbers or OTPs</li>
+      <li>Daughters always asked about; a share given up only by her own registered deed</li>
+    </ul></div>
+    <div class="box"><h3>Built in</h3><ul>
+      <li>Officers log in and see only their own villages</li>
+      <li>Who did what is in an audit log, without names</li>
+      <li>WhatsApp numbers stored only scrambled and encrypted</li>
+      <li>Cases outside the Act's rules go to the revenue office, with the reason</li>
+      <li>Public websites asked at most once a second</li>
+    </ul></div>
+  </div>
+  <div class="pg">7</div>
+</div>
+
+<!-- 8 path -->
+<div class="s">
+  <div class="k">From prototype to real use</div>
+  <h2>Done, needs people, needs the department</h2>
+  <div class="steps">
+    <div class="step"><span class="tag done">Working now</span><h3>Prototype</h3><ul>
+      <li>Officer app, live in the demo</li>
+      <li>WhatsApp voice agent (tested; Meta number next)</li>
+      <li>Live owner and blocker checks</li>
+      <li>Heir rules, the pack, tracking</li>
+      <li>Public demo with made-up records</li>
+    </ul></div>
+    <div class="step"><span class="tag ppl">Needs people</span><h3>Pilot, one taluk</h3><ul>
+      <li>A lawyer checks the heir rules and the pack</li>
+      <li>Recordings from real village speakers</li>
+      <li>Village officers try it on real visits</li>
+      <li>Hosted on a server in India</li>
+    </ul></div>
+    <div class="step"><span class="tag win">Needs the department</span><h3>Scale</h3><ul>
+      <li>Kutumba family registry</li>
+      <li>Official Bhoomi and court-case feeds</li>
+      <li>Death registrations start a case</li>
+      <li>State login for officers</li>
+    </ul><p style="font-size:15px;color:#6e6e73;margin:12px 0 0">The slots for these are already in the code.</p></div>
+  </div>
+  <div class="pg">8</div>
+</div>
+
+<!-- 9 money -->
+<div class="s">
+  <div class="k">Business model</div>
+  <h2>Free for families, paid by the people who need clean land</h2>
+  <div class="two">
+    <div class="box"><h3>Who pays</h3>
+      <div class="row"><span>Banks, NBFCs, cooperatives</span><span>per land report</span></div>
+      <div class="row"><span>CSC / Grama One centres</span><span>per application</span></div>
+      <div class="row"><span>Families</span><span>free</span></div>
+    </div>
+    <div class="box"><h3>What we track</h3>
+      <div class="row"><span>Applications finished</span><span>per week</span></div>
+      <div class="row"><span>Accepted first time</span><span>%</span></div>
+      <div class="row"><span>Days to updated RTC</span><span>median</span></div>
+      <div class="row"><span>Daughters included</span><span>%</span></div>
+    </div>
+  </div>
+  <div class="pg">9</div>
+</div>
+
+<!-- 10 -->
+<div class="s title">
+  <h1 style="font-size:64px">Try it</h1>
+  <div class="sub">pauti-mitra-demo.onrender.com · log in with demo / demo<br>Code: github.com/Pranav-error/pauti-mitra</div>
+  <div class="chips"><div class="chip">Made-up records only. The first visit can take a minute to wake the free server.</div></div>
+</div>
+
+</body></html>

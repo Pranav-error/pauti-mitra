@@ -44,6 +44,13 @@ const type = (sel, v) => js(`(e => { e.value = ${JSON.stringify(v)}; e.dispatchE
 await cdp("Runtime.enable");
 await cdp("Network.enable");
 await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+const SHOTS = process.env.SHOTS;   // optional folder: save phone screenshots for the deck
+const shot = async name => {
+  if (!SHOTS) return;
+  const { writeFileSync } = await import("node:fs");
+  const r = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync(join(SHOTS, name + ".png"), Buffer.from(r.result.data, "base64"));
+};
 const narrow = async where => { if (!(await js("document.documentElement.scrollWidth <= 390"))) fail(`horizontal scroll on ${where}`); };
 
 // 1. log in, see the work-list
@@ -55,6 +62,7 @@ await type("#login-pw", "demo");
 await click("#login-btn");
 await until("document.querySelectorAll('.item').length === 3", "3 work-list items");
 await narrow("work-list");
+await shot("1-worklist");
 
 // 2. one case all the way to the PDF
 async function openItem(n) {
@@ -71,16 +79,24 @@ async function openItem(n) {
 }
 const cid = await openItem(0);
 await narrow("case page");
+await js("document.querySelector('#s-family').scrollIntoView()");
+await shot("2-family");
 await click("#family-btn");
 await until("document.querySelector('#o-family').innerText.includes('✓')", "family saved");
 await type("#l-vil", "ದೊಡ್ಡಮಸ್ಕಲ್");
 await type("#l-sur", "16");
 await click("#land-btn");
 await until("document.querySelector('#o-land').innerText.includes('✓')", "land found");
+await js("document.querySelector('#s-land').scrollIntoView()");
+await shot("3-land");
 await click("#check-btn");
 await until("document.querySelector('#o-check').innerText.includes('1/2')", "heirs shown");
+await js("document.querySelector('#s-check').scrollIntoView()");
+await shot("4-heirs");
 await click("#readback-btn");
 await until("!!document.querySelector('#confirm-btn')", "read-back text");
+await js("document.querySelector('#s-confirm').scrollIntoView()");
+await shot("5-readback");
 await click("#confirm-btn");
 await until("!document.querySelector('#s-papers').classList.contains('locked')", "papers unlocked");
 await click("#papers-btn");
@@ -112,6 +128,7 @@ if (rows !== 1) fail(`expected 1 child row, got ${rows}`);
 await js(`location.hash = '#/case/${cid}/history'`);
 await until("document.querySelectorAll('.event').length >= 8", "history events");
 await narrow("history");
+await shot("6-history");
 // 5. logging out on a shared phone removes unsent family names, after one warning
 await cdp("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 await js(`localStorage.setItem('pm_draft_${cid}', JSON.stringify({deceased_name: 'ರಾಮಪ್ಪ'}))`);
