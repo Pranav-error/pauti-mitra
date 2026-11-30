@@ -47,6 +47,35 @@ def _norm(p):
             "spouse": p.get("spouse") or None, "children": [_norm(k) for k in p.get("children") or []]}
 
 
+def _bad_person(p, depth=0):
+    if not isinstance(p, dict) or not isinstance(p.get("name"), str) or not p["name"].strip():
+        return "each child needs a name"
+    if p.get("sex", "M") not in ("M", "F") or not isinstance(p.get("alive", True), bool):
+        return "sex must be M or F, alive true or false"
+    if p.get("spouse") is not None and not isinstance(p["spouse"], str):
+        return "spouse must be a name"
+    kids = p.get("children") or []
+    if not isinstance(kids, list) or depth > 6:
+        return "children must be a list"
+    return next((e for e in (_bad_person(k, depth + 1) for k in kids) if e), None)
+
+
+def _bad_family(deceased_name, deceased_sex, names, flags, children, relinquish):
+    """Type checks at the trust boundary, so a malformed request is a clear 422, never a crash."""
+    if not isinstance(deceased_name, str) or not deceased_name.strip():
+        return "deceased_name must be a name"
+    if deceased_sex not in ("M", "F"):
+        return "deceased_sex must be M or F"
+    if any(n is not None and not isinstance(n, str) for n in names):
+        return "spouse, mother, applicant, date_of_death and religion must be text"
+    if any(not isinstance(f, bool) for f in flags):
+        return "will, dispute and ancestral must be true or false"
+    if not isinstance(children, (list, tuple)) or not isinstance(relinquish, (list, tuple)) \
+            or any(not isinstance(n, str) for n in relinquish):
+        return "children and relinquish must be lists"
+    return next((e for e in (_bad_person(k) for k in children) if e), None)
+
+
 def _names(children):
     for k in children:
         yield k["name"]
@@ -104,7 +133,7 @@ class CaseService:
                          if dead and L["checked_at"] else None}
         v["blockers"] = [dict(check=b["name"], status=b["status"], detail=b["detail"], action=b["action"], source=b["source"])
                          for b in c.execute(sa.select(db.checks).where(db.checks.c.case_id == cid, db.checks.c.kind == "blocker")).mappings()]
-        v["tracking"] = [dict(status=t["status"], detail=t["detail"], at=str(t["fetched_at"]))
+        v["tracking"] = [dict(status=t["status"], detail=t["detail"], at=t["fetched_at"].isoformat(timespec="seconds") + "Z")
                          for t in c.execute(sa.select(db.checks).where(db.checks.c.case_id == cid, db.checks.c.kind == "tracking")
                                             .order_by(db.checks.c.id)).mappings()]
         return v
@@ -184,6 +213,11 @@ class CaseService:
             return {"error": "no consent yet"}
         if draft_id and self._row(c, cid)["draft_id"] == draft_id:
             return {"saved": True, "duplicate": True}
+        bad = _bad_family(deceased_name, deceased_sex, (spouse, mother, applicant, date_of_death, religion),
+                          (will, dispute, ancestral), children or [], relinquish or [])
+        if bad:
+            return {"error": f"bad family data: {bad}"}
+        spouse, mother = (spouse or "").strip() or None, (mother or "").strip() or None
         kids = [_norm(k) for k in children or []]
         seen = set()
         for n in [x for x in (spouse, mother) if x] + list(_names(kids)):
@@ -219,6 +253,9 @@ class CaseService:
     def find_land(self, c, actor, cid, village, survey, hissa=None, place=None):
         if not self._consented(c, cid):
             return {"error": "no consent yet"}
+        if not isinstance(village, str) or not isinstance(survey, (str, int)) \
+                or any(x is not None and not isinstance(x, (str, int)) for x in (hissa, place)):
+            return {"error": "bad land data: village, survey, hissa and place must be text"}
         survey, hissa = str(survey).strip(), (str(hissa).strip() if hissa else None)
         cands = self.adapters.survey_index.locate(village, survey)
         if not cands:
@@ -232,6 +269,11 @@ class CaseService:
         p = cands[0]
         dead, *_ = self._family(c, cid)
         r = self.adapters.land.lookup(p, survey, hissa, hint_owner=dead["name"] if dead else None)
+        if r.need_hissa:   # a question back, not an answer: keep whatever land was found before
+            return {"found": False, "village": p.village, "need_hissa": r.need_hissa,
+                    "say": "ask which hissa, then call find_land again with hissa"}
+        if not r.found and not r.website_down:
+            return {"found": False, "say": "Bhoomi has no RTC for this survey number"}
         self._drop_pack(c, cid)
         c.execute(db.land.delete().where(db.land.c.case_id == cid))
         c.execute(db.checks.delete().where(db.checks.c.case_id == cid, db.checks.c.kind == "blocker"))
@@ -241,11 +283,6 @@ class CaseService:
             c.execute(db.land.insert().values(**base, hissa=hissa, owners=[], source="unchecked"))
             out = {"found": False, "website_down": True,
                    "say": "Bhoomi is not answering. Carry on; the land will be marked 'not yet checked' and can be checked later."}
-        elif r.need_hissa:
-            out = {"found": False, "village": p.village, "need_hissa": r.need_hissa,
-                   "say": "ask which hissa, then call find_land again with hissa"}
-        elif not r.found:
-            out = {"found": False, "say": "Bhoomi has no RTC for this survey number"}
         else:
             c.execute(db.land.insert().values(**base, hissa=r.hissa, owners=r.owners, info=r.info, checked_at=db.now(),
                                               source=r.info.get("source", "Bhoomi")))

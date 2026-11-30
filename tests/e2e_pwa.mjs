@@ -112,5 +112,15 @@ if (rows !== 1) fail(`expected 1 child row, got ${rows}`);
 await js(`location.hash = '#/case/${cid}/history'`);
 await until("document.querySelectorAll('.event').length >= 8", "history events");
 await narrow("history");
+// 5. logging out on a shared phone removes unsent family names, after one warning
+await cdp("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+await js(`localStorage.setItem('pm_draft_${cid}', JSON.stringify({deceased_name: 'ರಾಮಪ್ಪ'}))`);
+await click("#logout-btn");
+await until("document.querySelector('#logout-btn').dataset.sure === '1'", "logout warning");
+if (!(await js(`!!localStorage.getItem('pm_draft_${cid}')`))) fail("draft dropped without a warning");
+await click("#logout-btn");
+await until(`!localStorage.getItem('pm_draft_${cid}')`, "drafts cleared on logout");
+await cdp("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+console.log("ok logout clears drafts");
 console.log("PASS");
 process.exit(0);

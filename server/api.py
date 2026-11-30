@@ -79,7 +79,8 @@ def create_app(settings, adapters=None) -> FastAPI:
 
     def reply(out):
         if isinstance(out, dict) and "error" in out:
-            return JSONResponse(out, status_code=422 if out["error"].startswith("names must be unique") else 409)
+            e = out["error"]
+            return JSONResponse(out, status_code=422 if e.startswith(("names must be unique", "bad ")) else 409)
         return out
 
     @app.get("/healthz")
@@ -168,13 +169,20 @@ def create_app(settings, adapters=None) -> FastAPI:
                 raise HTTPException(422, "village_code must be one of your villages")
         return service.create(actor(u), worklist_item_id=wid, village_code=village)
 
+    def audit_read(u, cid, action):
+        with engine.begin() as cn:
+            cn.execute(db.audit_log.insert().values(actor=actor(u), case_id=cid, action=action, detail="ok"))
+
     @app.get("/api/cases/{cid}")
     def get_case(cid: int, u=Depends(user)):
-        return own_case(u, cid)
+        v = own_case(u, cid)
+        audit_read(u, cid, "view")   # the spec asks for who viewed, not only who changed
+        return v
 
     @app.get("/api/cases/{cid}/pack")
     def pack(cid: int, u=Depends(user)):
         own_case(u, cid)
+        audit_read(u, cid, "download_pack")
         try:
             data = service.pack_bytes(cid)
         except FileNotFoundError:
@@ -187,7 +195,7 @@ def create_app(settings, adapters=None) -> FastAPI:
         own_case(u, cid)
         a = db.audit_log
         with engine.connect() as cn:
-            return [{"at": str(r.at), "actor": r.actor, "action": r.action, "detail": r.detail}
+            return [{"at": r.at.isoformat(timespec="seconds") + "Z", "actor": r.actor, "action": r.action, "detail": r.detail}
                     for r in cn.execute(sa.select(a).where(a.c.case_id == cid).order_by(a.c.id))]
 
     @app.post("/api/cases/{cid}/{action}")

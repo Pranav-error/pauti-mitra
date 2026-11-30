@@ -3,6 +3,7 @@
 Webhook: GET /webhook (Meta's verify handshake), POST /webhook (signature check, queue, 200 at once).
 The phone number is kept only as a salted hash (lookup) and Fernet-encrypted (replies). Never in clear, never in a file name.
 """
+import collections
 import hashlib
 import hmac
 import json
@@ -145,6 +146,7 @@ def incoming(payload):
 def mount(app, service, settings):
     jobs = queue.Queue()
     app.state.wa_jobs = jobs
+    seen = collections.deque(maxlen=5000)   # ponytail: in memory; a restart forgets, Meta's retries stop within hours
     ready = all((settings.wa_token, settings.wa_phone_id, settings.wa_app_secret, settings.wa_verify))
 
     @app.get("/webhook")
@@ -161,6 +163,11 @@ def mount(app, service, settings):
             return Response(status_code=403)
         try:
             for job in incoming(json.loads(body or b"{}")):
+                mid = job[1].get("id")
+                if mid and mid in seen:   # Meta can deliver the same message twice
+                    continue
+                if mid:
+                    seen.append(mid)
                 jobs.put(job)
         except (ValueError, KeyError, AttributeError):
             return Response(status_code=400)

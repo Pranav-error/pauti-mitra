@@ -8,6 +8,7 @@ let ME = null;
 const STAGE_KN = {new: "ಹೊಸದು", consented: "ಒಪ್ಪಿಗೆ", family_recorded: "ಕುಟುಂಬ", land_found: "ಜಮೀನು ಸಿಕ್ಕಿದೆ",
   land_unchecked: "ಜಮೀನು ಪರಿಶೀಲಿಸಿಲ್ಲ", checked: "ಪರಿಶೀಲಿಸಲಾಗಿದೆ", confirmed: "ದೃಢಪಡಿಸಲಾಗಿದೆ", papers_ready: "ಕಾಗದ ಸಿದ್ಧ",
   visit_done: "ಭೇಟಿ ಆಗಿದೆ", in_progress: "ನಡೆಯುತ್ತಿದೆ", other_transfer: "ಬೇರೆ ವರ್ಗಾವಣೆ!", done: "ಪೂರ್ಣ"};
+const when = iso => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("en-IN", {dateStyle: "medium", timeStyle: "short"}); };
 const chip = st => st ? `<span class="chip ${esc(st)}">${esc(STAGE_KN[st] || st)} · ${esc(st)}</span>` : `<span class="chip">ಆರಂಭಿಸಿಲ್ಲ · not started</span>`;
 
 async function call(method, path, body) {
@@ -36,8 +37,9 @@ async function syncDrafts() {
       let r;
       try { r = await fetch(`/api/cases/${cid}/family`, {method: "POST", headers: {"Content-Type": "application/json"}, body: localStorage.getItem(k)}); }
       catch { break; }            // still offline
-      if (r.ok || r.status === 404 || r.status === 422) localStorage.removeItem(k);   // saved, gone, or needs fixing by hand
-      if (r.status === 422) alert_(`ಕುಟುಂಬ ವಿವರ ಉಳಿಸಲಾಗಲಿಲ್ಲ / Family not saved for case ${cid}: ${(await r.json()).error}`);
+      if (r.status === 401) break;   // logged out: keep it for the officer who wrote it
+      localStorage.removeItem(k);    // saved, or refused (gone, gate, bad data): retrying won't help
+      if (!r.ok && r.status !== 404) alert_(`ಕುಟುಂಬ ವಿವರ ಉಳಿಸಲಾಗಲಿಲ್ಲ / Family not saved for case ${cid}: ${(await r.json()).error}`);
     }
   } finally { syncing = false; banner(); }
 }
@@ -309,9 +311,11 @@ function landResult(r) {
 async function history(cid) {
   const a = await get(`/api/cases/${cid}/audit`);
   if (a.error) { view().innerHTML = `<section><p class="err">${esc(a.error)}</p></section>`; return; }
+  const reads = a.filter(e => e.action === "view" || e.action === "download_pack");
   view().innerHTML = `<p><a href="#/case/${esc(cid)}">← ಪ್ರಕರಣ / Case ${esc(cid)}</a></p><section><h2>ಇತಿಹಾಸ / History</h2>
-    ${a.map(e => `<div class="event"><b>${esc(e.action)}</b> ${e.detail === "ok" ? "" : `<span class="err">${esc(e.detail)}</span>`}<br>
-      <span class="muted">${esc(e.at)} · ${esc(e.actor)}</span></div>`).join("")}</section>`;
+    ${a.filter(e => !reads.includes(e)).map(e => `<div class="event"><b>${esc(e.action)}</b> ${e.detail === "ok" ? "" : `<span class="err">${esc(e.detail)}</span>`}<br>
+      <span class="muted">${esc(when(e.at))} · ${esc(e.actor)}</span></div>`).join("")}
+    <p class="muted">ನೋಡಿದ್ದು / Opened ${reads.length} times${reads.length ? ` · last ${esc(when(reads[reads.length - 1].at))} by ${esc(reads[reads.length - 1].actor)}` : ""}</p></section>`;
 }
 
 async function dashboard() {
@@ -343,7 +347,19 @@ async function route() {
   if (h.startsWith("#/dashboard")) return dashboard();
   return worklist();
 }
-$("logout-btn").onclick = async () => { await post("/api/logout"); ME = null; location.hash = "#/login"; };
+$("logout-btn").onclick = async () => {
+  await syncDrafts();
+  if (drafts().length && $("logout-btn").dataset.sure !== "1") {   // unsent family details: warn once before dropping them
+    $("logout-btn").dataset.sure = "1";
+    $("logout-btn").textContent = "ಕಳುಹಿಸದ ವಿವರ ಅಳಿಯುತ್ತದೆ. ಮತ್ತೆ ಒತ್ತಿ / Unsent details will be deleted. Tap again";
+    return;
+  }
+  drafts().forEach(k => localStorage.removeItem(k));   // names must not stay on a shared phone
+  banner();
+  try { await post("/api/logout"); } catch { /* offline: the session cookie expires by itself in 12 hours */ }
+  ME = null;
+  location.reload();
+};
 window.addEventListener("hashchange", route);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 banner();
