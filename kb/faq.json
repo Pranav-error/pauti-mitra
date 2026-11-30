@@ -1,0 +1,186 @@
+[
+ {
+  "id": "agree-before-applying",
+  "q_en": "Do we have to agree on dividing the land before applying?",
+  "a_en": "No. All heirs go on the RTC together first. Dividing the land is a separate, later step (a registered partition deed, then an 11E sketch and podi).",
+  "q_kn": "ಅರ್ಜಿ ಹಾಕುವ ಮೊದಲು ಜಮೀನು ಹೇಗೆ ಭಾಗ ಮಾಡುವುದು ಎಂದು ಒಪ್ಪಿಕೊಳ್ಳಬೇಕೇ?",
+  "a_kn": "ಇಲ್ಲ. ಮೊದಲು ಎಲ್ಲಾ ವಾರಸುದಾರರ ಹೆಸರೂ ಒಟ್ಟಿಗೆ ಆರ್‌ಟಿಸಿಗೆ ಬರುತ್ತದೆ. ಜಮೀನು ಭಾಗ ಮಾಡುವುದು ಬೇರೆ, ನಂತರದ ಹಂತ: ನೋಂದಾಯಿತ ವಿಭಾಗ ಪತ್ರ, ನಂತರ 11ಇ ನಕ್ಷೆ ಮತ್ತು ಪೋಡಿ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "married-daughter",
+  "q_en": "Is a married daughter an heir?",
+  "a_en": "Yes. Daughters, married or not, are heirs under the Hindu Succession Act, and have been equal to sons since the 2005 amendment. They must be listed in the family tree.",
+  "q_kn": "ಮದುವೆಯಾದ ಮಗಳು ವಾರಸುದಾರರೇ?",
+  "a_kn": "ಹೌದು. ಮದುವೆಯಾಗಿರಲಿ ಇಲ್ಲದಿರಲಿ, ಹೆಣ್ಣುಮಕ್ಕಳು ಹಿಂದೂ ಉತ್ತರಾಧಿಕಾರ ಕಾಯ್ದೆಯ ಪ್ರಕಾರ ವಾರಸುದಾರರು. 2005ರ ತಿದ್ದುಪಡಿಯಿಂದ ಅವರಿಗೆ ಗಂಡುಮಕ್ಕಳಷ್ಟೇ ಸಮಾನ ಹಕ್ಕು ಇದೆ. ಅವರ ಹೆಸರು ವಂಶವೃಕ್ಷದಲ್ಲಿ ಇರಲೇಬೇಕು.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "sister-gives-up",
+  "q_en": "My sister says she does not want her share. Can we leave her name out?",
+  "a_en": "No. Her name goes on the RTC first, like every heir. Later, only if she herself chooses, she can give up her share by a registered release deed at the Sub-Registrar office. Leaving an heir out of the affidavit is an offence and the transfer can be undone.",
+  "q_kn": "ನನ್ನ ಸಹೋದರಿ ತನ್ನ ಪಾಲು ಬೇಡ ಎನ್ನುತ್ತಾರೆ. ಅವರ ಹೆಸರು ಬಿಡಬಹುದೇ?",
+  "a_kn": "ಇಲ್ಲ. ಎಲ್ಲಾ ವಾರಸುದಾರರಂತೆ ಮೊದಲು ಅವರ ಹೆಸರೂ ಆರ್‌ಟಿಸಿಗೆ ಬರಬೇಕು. ನಂತರ, ಅವರೇ ಸ್ವತಃ ಬಯಸಿದರೆ ಮಾತ್ರ, ಉಪನೋಂದಣಾಧಿಕಾರಿ ಕಚೇರಿಯಲ್ಲಿ ನೋಂದಾಯಿತ ಹಕ್ಕು ಬಿಡುಗಡೆ ಪತ್ರದ ಮೂಲಕ ತಮ್ಮ ಪಾಲನ್ನು ಬಿಟ್ಟುಕೊಡಬಹುದು. ಅಫಿಡವಿಟ್‌ನಲ್ಲಿ ಒಬ್ಬ ವಾರಸುದಾರರ ಹೆಸರು ಬಿಡುವುದು ಅಪರಾಧ, ಮತ್ತು ಆ ವರ್ಗಾವಣೆ ರದ್ದಾಗಬಹುದು.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "heir-abroad",
+  "q_en": "One heir lives far away or abroad. What happens?",
+  "a_en": "Every heir must complete Aadhaar OTP verification on the officer's visit day, so each heir needs an Aadhaar linked to a working mobile number and must be reachable then. Whether heirs living outside Karnataka can complete it remotely is not confirmed: ask the village officer or Nadakacheri.",
+  "q_kn": "ಒಬ್ಬ ವಾರಸುದಾರರು ದೂರದಲ್ಲಿ ಅಥವಾ ವಿದೇಶದಲ್ಲಿ ಇದ್ದಾರೆ. ಏನು ಮಾಡಬೇಕು?",
+  "a_kn": "ಅಧಿಕಾರಿ ಭೇಟಿ ನೀಡುವ ದಿನ ಪ್ರತಿಯೊಬ್ಬ ವಾರಸುದಾರರೂ ಆಧಾರ್ ಒಟಿಪಿ ಪರಿಶೀಲನೆ ಮುಗಿಸಬೇಕು. ಅದಕ್ಕೆ ಪ್ರತಿಯೊಬ್ಬರ ಆಧಾರ್ ಚಾಲ್ತಿಯಲ್ಲಿರುವ ಮೊಬೈಲ್ ನಂಬರ್‌ಗೆ ಲಿಂಕ್ ಆಗಿರಬೇಕು, ಮತ್ತು ಆ ದಿನ ಅವರು ಫೋನಿಗೆ ಸಿಗಬೇಕು. ಕರ್ನಾಟಕದ ಹೊರಗೆ ಇರುವವರು ದೂರದಿಂದಲೇ ಇದನ್ನು ಮಾಡಬಹುದೇ ಎಂಬುದು ಇನ್ನೂ ಖಚಿತವಾಗಿಲ್ಲ: ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ಅಥವಾ ನಾಡಕಚೇರಿಯಲ್ಲಿ ಕೇಳಿ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "child-died-before",
+  "q_en": "One of the owner's children died before the owner. Who gets that share?",
+  "a_en": "That child's own heirs (for a son, usually his widow and children; for a daughter, her children) share it. The app works out the exact shares from the family's details.",
+  "q_kn": "ಮಾಲೀಕರಿಗಿಂತ ಮೊದಲೇ ಅವರ ಮಗ ಅಥವಾ ಮಗಳು ತೀರಿಕೊಂಡಿದ್ದರೆ, ಆ ಪಾಲು ಯಾರಿಗೆ?",
+  "a_kn": "ಆ ಮಗ ಅಥವಾ ಮಗಳ ಸ್ವಂತ ವಾರಸುದಾರರು ಆ ಪಾಲನ್ನು ಹಂಚಿಕೊಳ್ಳುತ್ತಾರೆ: ಮಗನಾಗಿದ್ದರೆ ಸಾಮಾನ್ಯವಾಗಿ ಅವನ ಪತ್ನಿ ಮತ್ತು ಮಕ್ಕಳು; ಮಗಳಾಗಿದ್ದರೆ ಅವಳ ಮಕ್ಕಳು. ನಿಖರವಾದ ಪಾಲುಗಳನ್ನು ಆ್ಯಪ್ ಕುಟುಂಬದ ವಿವರಗಳಿಂದ ಲೆಕ್ಕ ಹಾಕುತ್ತದೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "documents",
+  "q_en": "What documents do we need?",
+  "a_en": "The owner's death certificate, a family tree certificate (ವಂಶವೃಕ್ಷ) from the Nadakacheri or Seva Sindhu, the current RTC, and every heir's Aadhaar linked to a working mobile.",
+  "q_kn": "ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?",
+  "a_kn": "ಮಾಲೀಕರ ಮರಣ ಪ್ರಮಾಣಪತ್ರ; ನಾಡಕಚೇರಿ ಅಥವಾ ಸೇವಾ ಸಿಂಧುವಿನಿಂದ ಪಡೆದ ವಂಶವೃಕ್ಷ ಪ್ರಮಾಣಪತ್ರ; ಈಗಿನ ಆರ್‌ಟಿಸಿ; ಮತ್ತು ಚಾಲ್ತಿಯಲ್ಲಿರುವ ಮೊಬೈಲ್‌ಗೆ ಲಿಂಕ್ ಆಗಿರುವ ಪ್ರತಿಯೊಬ್ಬ ವಾರಸುದಾರರ ಆಧಾರ್.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "family-tree-certificate",
+  "q_en": "How do we get the family tree certificate?",
+  "a_en": "Apply at the Nadakacheri or through Seva Sindhu, with an affidavit and a drawn family tree listing every member. The Sakala timeline is 14 days. The fee and stamp paper differ between sources: ask at the Nadakacheri. The Pauti Mitra pack includes a draft family tree drawing and affidavit to take along.",
+  "q_kn": "ವಂಶವೃಕ್ಷ ಪ್ರಮಾಣಪತ್ರ ಹೇಗೆ ಪಡೆಯುವುದು?",
+  "a_kn": "ನಾಡಕಚೇರಿಯಲ್ಲಿ ಅಥವಾ ಸೇವಾ ಸಿಂಧು ಮೂಲಕ ಅರ್ಜಿ ಹಾಕಿ. ಅದರ ಜೊತೆ ಅಫಿಡವಿಟ್ ಮತ್ತು ಕುಟುಂಬದ ಎಲ್ಲಾ ಸದಸ್ಯರ ಹೆಸರಿರುವ ವಂಶವೃಕ್ಷದ ನಕ್ಷೆ ಬೇಕು. ಸಕಾಲ ಸಮಯಮಿತಿ 14 ದಿನಗಳು. ಶುಲ್ಕ ಮತ್ತು ಛಾಪಾ ಕಾಗದದ ಬಗ್ಗೆ ಮೂಲಗಳಲ್ಲಿ ವ್ಯತ್ಯಾಸ ಇದೆ: ನಾಡಕಚೇರಿಯಲ್ಲಿ ಕೇಳಿ. ಪೌತಿ ಮಿತ್ರ ಪ್ಯಾಕ್‌ನಲ್ಲಿ ತೆಗೆದುಕೊಂಡು ಹೋಗಲು ವಂಶವೃಕ್ಷ ಮತ್ತು ಅಫಿಡವಿಟ್‌ನ ಕರಡು ಇರುತ್ತದೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "how-long",
+  "q_en": "How long does the whole transfer take?",
+  "a_en": "After the entry is made, sources differ: auto-mutation with a 5-day Sakala timeline, or a 15-day notice with a 40-day timeline. If someone objects, it becomes a revenue court case. Confirm the current timeline at the Nadakacheri.",
+  "q_kn": "ಪೂರ್ತಿ ವರ್ಗಾವಣೆಗೆ ಎಷ್ಟು ಸಮಯ ಬೇಕು?",
+  "a_kn": "ನಮೂದು ಮಾಡಿದ ನಂತರದ ಸಮಯದ ಬಗ್ಗೆ ಮೂಲಗಳಲ್ಲಿ ವ್ಯತ್ಯಾಸ ಇದೆ: ಒಂದರ ಪ್ರಕಾರ ಇದು ಸ್ವಯಂಚಾಲಿತ ಖಾತೆ ಬದಲಾವಣೆ, ಸಕಾಲ ಸಮಯಮಿತಿ 5 ದಿನ; ಇನ್ನೊಂದರ ಪ್ರಕಾರ 15 ದಿನಗಳ ನೋಟಿಸ್, ಸಮಯಮಿತಿ 40 ದಿನ. ಯಾರಾದರೂ ಆಕ್ಷೇಪಣೆ ಸಲ್ಲಿಸಿದರೆ ಅದು ಕಂದಾಯ ನ್ಯಾಯಾಲಯದ ಪ್ರಕರಣ ಆಗುತ್ತದೆ. ಈಗಿನ ಸಮಯಮಿತಿಯನ್ನು ನಾಡಕಚೇರಿಯಲ್ಲಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "mr-number",
+  "q_en": "What is an MR number?",
+  "a_en": "The mutation register number given when the change to the RTC is entered at the Nadakacheri.",
+  "q_kn": "ಎಂಆರ್ ಸಂಖ್ಯೆ ಎಂದರೇನು?",
+  "a_kn": "ನಾಡಕಚೇರಿಯಲ್ಲಿ ಆರ್‌ಟಿಸಿ ಬದಲಾವಣೆಯನ್ನು ನಮೂದು ಮಾಡಿದಾಗ ಕೊಡುವ ಮ್ಯುಟೇಷನ್ ರಿಜಿಸ್ಟರ್ (ಎಂಆರ್) ಸಂಖ್ಯೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "objection",
+  "q_en": "What if someone objects?",
+  "a_en": "Objections are made in person at the taluk office or Nadakacheri, not online. The objection becomes a revenue court (RCCMS) case that the Tahsildar decides.",
+  "q_kn": "ಯಾರಾದರೂ ಆಕ್ಷೇಪಣೆ ಸಲ್ಲಿಸಿದರೆ ಏನಾಗುತ್ತದೆ?",
+  "a_kn": "ಆಕ್ಷೇಪಣೆಯನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಸಲ್ಲಿಸಲು ಆಗುವುದಿಲ್ಲ; ತಾಲ್ಲೂಕು ಕಚೇರಿ ಅಥವಾ ನಾಡಕಚೇರಿಗೆ ಖುದ್ದಾಗಿ ಹೋಗಿ ಸಲ್ಲಿಸಬೇಕು. ಆಕ್ಷೇಪಣೆ ಕಂದಾಯ ನ್ಯಾಯಾಲಯದ (ಆರ್‌ಸಿಸಿಎಂಎಸ್) ಪ್ರಕರಣ ಆಗುತ್ತದೆ, ಅದನ್ನು ತಹಸೀಲ್ದಾರ್ ತೀರ್ಮಾನಿಸುತ್ತಾರೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "loan-on-land",
+  "q_en": "There is a loan on the land. Does that stop the transfer?",
+  "a_en": "Loans and other liabilities are recorded on the RTC (column 11) and pass to the heirs with the land. A court stay on the land can block the transfer: the app checks for pending court cases.",
+  "q_kn": "ಜಮೀನಿನ ಮೇಲೆ ಸಾಲ ಇದೆ. ಅದು ವರ್ಗಾವಣೆಯನ್ನು ತಡೆಯುತ್ತದೆಯೇ?",
+  "a_kn": "ಸಾಲ ಮತ್ತು ಇತರ ಋಣಭಾರಗಳು ಆರ್‌ಟಿಸಿಯ ಕಾಲಂ 11ರಲ್ಲಿ ದಾಖಲಾಗಿರುತ್ತವೆ, ಮತ್ತು ಜಮೀನಿನ ಜೊತೆಗೇ ವಾರಸುದಾರರಿಗೆ ಬರುತ್ತವೆ. ಜಮೀನಿನ ಮೇಲೆ ನ್ಯಾಯಾಲಯದ ತಡೆಯಾಜ್ಞೆ ಇದ್ದರೆ ವರ್ಗಾವಣೆ ನಿಲ್ಲಬಹುದು: ಬಾಕಿ ಇರುವ ನ್ಯಾಯಾಲಯ ಪ್ರಕರಣಗಳನ್ನು ಆ್ಯಪ್ ಪರಿಶೀಲಿಸುತ್ತದೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "owner-not-on-rtc",
+  "q_en": "The dead owner's name is not on the RTC we have. What now?",
+  "a_en": "Check the survey and hissa number first. If the land was never moved into the dead person's name (for example, their own parent's pouthi was never done), that earlier pouthi has to be done first.",
+  "q_kn": "ನಮ್ಮ ಬಳಿ ಇರುವ ಆರ್‌ಟಿಸಿಯಲ್ಲಿ ಮೃತರ ಹೆಸರೇ ಇಲ್ಲ. ಈಗ ಏನು ಮಾಡಬೇಕು?",
+  "a_kn": "ಮೊದಲು ಸರ್ವೆ ನಂಬರ್ ಮತ್ತು ಹಿಸ್ಸಾ ನಂಬರ್ ಸರಿ ಇದೆಯೇ ನೋಡಿ. ಜಮೀನು ಯಾವತ್ತೂ ಮೃತರ ಹೆಸರಿಗೇ ಬಂದಿಲ್ಲದಿದ್ದರೆ (ಉದಾಹರಣೆಗೆ, ಅವರ ತಂದೆ ಅಥವಾ ತಾಯಿಯ ಪೌತಿ ಆಗಿಲ್ಲದಿದ್ದರೆ), ಮೊದಲು ಆ ಹಿಂದಿನ ಪೌತಿ ಆಗಬೇಕು.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "deadline",
+  "q_en": "Is there a deadline? Is there a penalty for applying late?",
+  "a_en": "The Karnataka Land Revenue Act, section 128, asks for a new right to be reported within 3 months. Late reports are still accepted, with a small penalty.",
+  "q_kn": "ಯಾವುದಾದರೂ ಗಡುವು ಇದೆಯೇ? ತಡವಾಗಿ ಅರ್ಜಿ ಹಾಕಿದರೆ ದಂಡ ಇದೆಯೇ?",
+  "a_kn": "ಕರ್ನಾಟಕ ಭೂ ಕಂದಾಯ ಕಾಯ್ದೆಯ ಸೆಕ್ಷನ್ 128ರ ಪ್ರಕಾರ, ಜಮೀನಿನ ಮೇಲೆ ಹೊಸ ಹಕ್ಕು ಬಂದವರು 3 ತಿಂಗಳೊಳಗೆ ಅದನ್ನು ತಿಳಿಸಬೇಕು. ತಡವಾದರೂ ಸ್ವೀಕರಿಸುತ್ತಾರೆ, ಸಣ್ಣ ದಂಡದೊಂದಿಗೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "aadhaar-otp-privacy",
+  "q_en": "Does Pauti Mitra ask for Aadhaar numbers or OTPs?",
+  "a_en": "No, never. OTPs are only read out to the government village officer, on the visit, in the government's own app.",
+  "q_kn": "ಪೌತಿ ಮಿತ್ರ ಆಧಾರ್ ಸಂಖ್ಯೆ ಅಥವಾ ಒಟಿಪಿ ಕೇಳುತ್ತದೆಯೇ?",
+  "a_kn": "ಇಲ್ಲ, ಎಂದಿಗೂ ಕೇಳುವುದಿಲ್ಲ. ಒಟಿಪಿಗಳನ್ನು ಭೇಟಿಯ ದಿನ, ಸರ್ಕಾರದ ಸ್ವಂತ ಆ್ಯಪ್‌ನಲ್ಲಿ, ಸರ್ಕಾರಿ ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿಗೆ ಮಾತ್ರ ಹೇಳಬೇಕು.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "does-app-file",
+  "q_en": "Does Pauti Mitra file the application?",
+  "a_en": "No. It prepares the family: who the heirs are, what blocks the transfer, the documents, a draft family tree and affidavit, and the OTP-day list. The village officer files it through e-Pouthi, or the family applies at the Nadakacheri.",
+  "q_kn": "ಪೌತಿ ಮಿತ್ರ ಅರ್ಜಿ ಸಲ್ಲಿಸುತ್ತದೆಯೇ?",
+  "a_kn": "ಇಲ್ಲ. ಇದು ಕುಟುಂಬವನ್ನು ಸಿದ್ಧಗೊಳಿಸುತ್ತದೆ: ವಾರಸುದಾರರು ಯಾರು, ವರ್ಗಾವಣೆಗೆ ಏನು ಅಡ್ಡಿ ಇದೆ, ಬೇಕಾದ ದಾಖಲೆಗಳು, ವಂಶವೃಕ್ಷ ಮತ್ತು ಅಫಿಡವಿಟ್‌ನ ಕರಡು, ಮತ್ತು ಒಟಿಪಿ ದಿನದ ಪಟ್ಟಿ. ಅರ್ಜಿಯನ್ನು ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ಇ-ಪೌತಿ ಮೂಲಕ ಸಲ್ಲಿಸುತ್ತಾರೆ, ಅಥವಾ ಕುಟುಂಬದವರು ನಾಡಕಚೇರಿಯಲ್ಲಿ ಅರ್ಜಿ ಹಾಕುತ್ತಾರೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "data",
+  "q_en": "What happens to our data?",
+  "a_en": "It is saved only after the family agrees, and only to prepare their papers. If they ask to delete it, it is removed. It is deleted automatically 90 days after the transfer is done.",
+  "q_kn": "ನಮ್ಮ ಮಾಹಿತಿಗೆ ಏನಾಗುತ್ತದೆ?",
+  "a_kn": "ಕುಟುಂಬದವರು ಒಪ್ಪಿಗೆ ಕೊಟ್ಟ ನಂತರವೇ, ಅವರ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಲು ಮಾತ್ರ ಮಾಹಿತಿಯನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ. ಅಳಿಸಲು ಕೇಳಿದರೆ ಅದನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ವರ್ಗಾವಣೆ ಮುಗಿದ 90 ದಿನಗಳ ನಂತರ ಅದು ತಾನಾಗಿಯೇ ಅಳಿಸಿಹೋಗುತ್ತದೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "special-cases",
+  "q_en": "The owner was Muslim / left a will / the land is ancestral. Can the app help?",
+  "a_en": "If the owner left a will, was Muslim or Parsi, or the land is ancestral, the app records the details but the revenue office decides who inherits. The app tells the family why.",
+  "q_kn": "ಮಾಲೀಕರು ವಿಲ್ ಬರೆದಿದ್ದರೆ, ಮುಸ್ಲಿಂ ಆಗಿದ್ದರೆ, ಅಥವಾ ಜಮೀನು ಪಿತ್ರಾರ್ಜಿತವಾಗಿದ್ದರೆ ಆ್ಯಪ್ ಸಹಾಯ ಮಾಡುತ್ತದೆಯೇ?",
+  "a_kn": "ಮಾಲೀಕರು ವಿಲ್ ಬರೆದಿದ್ದರೆ, ಮುಸ್ಲಿಂ ಅಥವಾ ಪಾರ್ಸಿ ಆಗಿದ್ದರೆ, ಅಥವಾ ಜಮೀನು ಪಿತ್ರಾರ್ಜಿತವಾಗಿದ್ದರೆ, ಆ್ಯಪ್ ವಿವರಗಳನ್ನು ದಾಖಲಿಸುತ್ತದೆ, ಆದರೆ ಯಾರು ವಾರಸುದಾರರು ಎಂಬುದನ್ನು ಕಂದಾಯ ಕಚೇರಿ ತೀರ್ಮಾನಿಸುತ್ತದೆ. ಯಾಕೆ ಎಂಬುದನ್ನು ಆ್ಯಪ್ ಕುಟುಂಬಕ್ಕೆ ತಿಳಿಸುತ್ತದೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "what-is-pouthi",
+  "q_en": "What is pouthi khata?",
+  "a_en": "When a land owner dies, the RTC still shows them as the owner. Pouthi khata is the change that moves the land into the heirs' names. Until it is done, the heirs cannot easily sell the land, divide it, or take a crop loan against it.",
+  "q_kn": "ಪೌತಿ ಖಾತೆ ಎಂದರೇನು?",
+  "a_kn": "ಭೂಮಾಲೀಕರು ತೀರಿಕೊಂಡ ಮೇಲೂ ಆರ್‌ಟಿಸಿಯಲ್ಲಿ ಅವರೇ ಮಾಲೀಕರು ಎಂದು ಇರುತ್ತದೆ. ಜಮೀನನ್ನು ವಾರಸುದಾರರ ಹೆಸರಿಗೆ ಬದಲಾಯಿಸುವುದೇ ಪೌತಿ ಖಾತೆ. ಅದು ಆಗುವವರೆಗೆ ವಾರಸುದಾರರು ಜಮೀನನ್ನು ಸುಲಭವಾಗಿ ಮಾರಲು, ಭಾಗ ಮಾಡಲು ಅಥವಾ ಅದರ ಮೇಲೆ ಬೆಳೆ ಸಾಲ ಪಡೆಯಲು ಆಗುವುದಿಲ್ಲ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "where-to-apply",
+  "q_en": "Where do we apply?",
+  "a_en": "At the Nadakacheri. Or the village officer may come to you through the e-Pouthi drive.",
+  "q_kn": "ಎಲ್ಲಿ ಅರ್ಜಿ ಹಾಕಬೇಕು?",
+  "a_kn": "ನಾಡಕಚೇರಿಯಲ್ಲಿ. ಅಥವಾ ಇ-ಪೌತಿ ಅಭಿಯಾನದಲ್ಲಿ ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ನಿಮ್ಮ ಬಳಿಗೇ ಬರಬಹುದು.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "otp-day",
+  "q_en": "What happens on the OTP day?",
+  "a_en": "The village officer's app sends OTPs to each heir's Aadhaar-linked mobile. Each heir reads them out to the officer. So every heir must be reachable that day.",
+  "q_kn": "ಒಟಿಪಿ ದಿನ ಏನಾಗುತ್ತದೆ?",
+  "a_kn": "ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿಯ ಆ್ಯಪ್ ಪ್ರತಿಯೊಬ್ಬ ವಾರಸುದಾರರ ಆಧಾರ್‌ಗೆ ಲಿಂಕ್ ಆದ ಮೊಬೈಲ್‌ಗೆ ಒಟಿಪಿ ಕಳುಹಿಸುತ್ತದೆ. ಪ್ರತಿಯೊಬ್ಬರೂ ಆ ಒಟಿಪಿಯನ್ನು ಅಧಿಕಾರಿಗೆ ಹೇಳಬೇಕು. ಹಾಗಾಗಿ ಆ ದಿನ ಎಲ್ಲಾ ವಾರಸುದಾರರೂ ಫೋನಿಗೆ ಸಿಗಬೇಕು.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "forced-give-up",
+  "q_en": "Can someone force an heir to give up their share?",
+  "a_en": "No. Nobody can be forced to give up a share. Only that heir can do it, by a registered release deed, after their name is on the RTC.",
+  "q_kn": "ಯಾರಾದರೂ ಒಬ್ಬ ವಾರಸುದಾರರನ್ನು ಪಾಲು ಬಿಟ್ಟುಕೊಡುವಂತೆ ಒತ್ತಾಯಿಸಬಹುದೇ?",
+  "a_kn": "ಇಲ್ಲ. ಯಾರನ್ನೂ ಅವರ ಪಾಲು ಬಿಟ್ಟುಕೊಡುವಂತೆ ಒತ್ತಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ. ಆ ವಾರಸುದಾರರ ಹೆಸರು ಆರ್‌ಟಿಸಿಗೆ ಬಂದ ನಂತರ, ಅವರೇ ಸ್ವತಃ ನೋಂದಾಯಿತ ಹಕ್ಕು ಬಿಡುಗಡೆ ಪತ್ರದ ಮೂಲಕ ಮಾತ್ರ ಅದನ್ನು ಮಾಡಬಹುದು.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "divide-later",
+  "q_en": "How do we divide the land later?",
+  "a_en": "By a partition, usually a registered deed. Then an 11E sketch and podi split the survey number, and each part gets its own RTC.",
+  "q_kn": "ಮುಂದೆ ಜಮೀನು ಹೇಗೆ ಭಾಗ ಮಾಡುವುದು?",
+  "a_kn": "ವಿಭಾಗದ ಮೂಲಕ, ಸಾಮಾನ್ಯವಾಗಿ ನೋಂದಾಯಿತ ವಿಭಾಗ ಪತ್ರದಿಂದ. ನಂತರ 11ಇ ನಕ್ಷೆ ಮತ್ತು ಪೋಡಿ ಮೂಲಕ ಸರ್ವೆ ನಂಬರ್ ಭಾಗವಾಗುತ್ತದೆ, ಮತ್ತು ಪ್ರತಿ ಭಾಗಕ್ಕೂ ಬೇರೆ ಆರ್‌ಟಿಸಿ ಬರುತ್ತದೆ.",
+  "kn_reviewed": false
+ },
+ {
+  "id": "who-approves",
+  "q_en": "Who approves the transfer?",
+  "a_en": "The Revenue Inspector approves it, and Bhoomi issues the new RTC with all the heirs together as joint owners.",
+  "q_kn": "ವರ್ಗಾವಣೆಯನ್ನು ಯಾರು ಅನುಮೋದಿಸುತ್ತಾರೆ?",
+  "a_kn": "ಕಂದಾಯ ನಿರೀಕ್ಷಕರು ಅದನ್ನು ಅನುಮೋದಿಸುತ್ತಾರೆ. ನಂತರ ಭೂಮಿ ತಂತ್ರಾಂಶದಿಂದ ಹೊಸ ಆರ್‌ಟಿಸಿ ಬರುತ್ತದೆ, ಅದರಲ್ಲಿ ಎಲ್ಲಾ ವಾರಸುದಾರರೂ ಜಂಟಿ ಮಾಲೀಕರಾಗಿರುತ್ತಾರೆ.",
+  "kn_reviewed": false
+ }
+]

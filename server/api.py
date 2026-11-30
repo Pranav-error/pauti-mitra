@@ -215,7 +215,7 @@ def create_app(settings, adapters=None) -> FastAPI:
         q = body.get("question")
         if not isinstance(q, str) or not q.strip():
             return JSONResponse({"error": "bad question"}, status_code=422)
-        return service.process_helper.ask(q, f"user-{u['id']}")
+        return service.process_helper.ask(q)
 
     @app.get("/api/dashboard")
     def dashboard(u=Depends(user)):

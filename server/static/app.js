@@ -97,7 +97,8 @@ async function worklist() {
     show("o-ask", "…");
     const r = await post("/api/ask", {question: q});
     if (r.error) return show("o-ask", r.error, true);
-    show("o-ask", `<p class="say">${esc(r.say_kn)}</p>${r.answer_kn ? `<p>${esc(r.answer)}</p>` : ""}${r.source ? `<p class="muted">${esc(r.source)}</p>` : ""}`);
+    show("o-ask", (r.id ? `<p class="muted">ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ / Answering: <b>${esc(r.question_kn)}</b></p>` : "") +
+      `<p class="say">${esc(r.say_kn)}</p>${r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : ""}`);
   };
   const refilter = () => { const p = new URLSearchParams(); if ($("f-vil").value) p.set("village", $("f-vil").value); if ($("f-stage").value) p.set("stage", $("f-stage").value); location.hash = `#/worklist?${p}`; };
   $("f-vil").onchange = $("f-stage").onchange = refilter;

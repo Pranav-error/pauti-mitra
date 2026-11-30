@@ -389,11 +389,11 @@ WA_APP_SECRET=...          # WhatsApp: app secret (checks Meta's signature)
 WA_VERIFY=...              # WhatsApp: any word, also entered in Meta's webhook settings
 PAUTI_SECRET=...           # server: signs login sessions (any long random string)
 PAUTI_FERNET_KEY=...       # server: encrypts phone numbers and backups (Fernet key)
-LYZR_API_KEY=...           # optional: process questions (Lyzr knowledge-base agent)
-LYZR_KB_ID=... LYZR_AGENT_ID=...   # written by tools/lyzr_setup.py
+LYZR_API_KEY=...           # optional: process questions (Lyzr question-router agent)
+LYZR_AGENT_ID=...          # written by tools/lyzr_setup.py
 ```
 
-**Process questions (Lyzr):** general questions ("what documents?", "how long?") are answered by a Lyzr knowledge-base agent over our vetted notes in [`kb/`](kb/), with Lyzr's safety policy on (prompt-injection and toxicity checks, phone numbers redacted). Our server also strips long numbers before a question leaves it. It is never used for a family's own heirs, shares or land. If Lyzr isn't set up or doesn't answer, the reply is "ask at the Nadakacheri". Set up once with `.venv313/bin/python tools/lyzr_setup.py`.
+**Process questions (Lyzr):** families and officers ask general questions ("what documents?", "how long?") in any wording, Kannada or English. A Lyzr agent (gpt-4o) only picks which of our 23 vetted answers in [`kb/faq.json`](kb/faq.json) fits, or "none". The reply is always our own reviewed text, never generated words, and the officer's screen shows which question it answered. Anything not clearly matched, family-specific ("how much do I get?"), off-topic or an injection attempt gets "ask at the Nadakacheri". Our server strips long numbers before a question leaves it, and Lyzr's safety policy redacts phone numbers and emails. Live check: `tools/lyzr_setup.py --eval` runs 40 test questions (colloquial, romanised, family-specific, injection) against the agent; on 2026-12-01 it scored 40/40, 39/40, 39/40, and every miss was a safe "ask the office", never a wrong answer. Set up once with `.venv313/bin/python tools/lyzr_setup.py`. The Kannada answers still need a native speaker's review (`kn_reviewed` in faq.json).
 
 **Environment variables:**
 

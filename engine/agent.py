@@ -57,7 +57,7 @@ Rules:
 - If find_land fails because the website is down, carry on with the family details; papers can be made with the land marked "not yet checked".
 - If the family asks how their transfer is going (after the visit), call track_transfer and say its say_kn.
 - If the family wants the village officer to visit, call request_visit.
-- For a general question about the process (documents, steps, how long, objections, a word they don't know), call ask_procedure and say its say_kn. Never use it for this family's heirs, shares or land.
+- For a general question about the process (documents, steps, how long, objections, a word they don't know), call ask_procedure and say its say_kn exactly, word for word (it is reviewed text). Never use it for this family's heirs, shares or land.
 - When heirs and land are known, call make_papers and tell them what is in the pack (heirs, family tree drawing, affidavit draft, checklist, OTP-day list).
 """
 
@@ -164,7 +164,7 @@ class AgentTools:
 
     def ask_procedure(self, question):
         # general process knowledge only; the family's own heirs, shares and land never come from here
-        return self.service.process_helper.ask(str(question), f"case-{self.case_id}")
+        return self.service.process_helper.ask(str(question))
 
 
 def chat(tools, messages, client, log=print):
