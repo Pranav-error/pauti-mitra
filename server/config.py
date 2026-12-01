@@ -25,6 +25,7 @@ class Settings:
     jobs: bool = False
     lyzr_api_key: str | None = None
     lyzr_agent_id: str | None = None
+    ask_daily_cap: int = 300
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -49,4 +50,5 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         wa_app_secret=env.get("WA_APP_SECRET"), wa_verify=env.get("WA_VERIFY"),
         jobs=env.get("PAUTI_JOBS") == "1",
         lyzr_api_key=env.get("LYZR_API_KEY"), lyzr_agent_id=env.get("LYZR_AGENT_ID"),
+        ask_daily_cap=int(env.get("ASK_DAILY_CAP", 300)),
     )

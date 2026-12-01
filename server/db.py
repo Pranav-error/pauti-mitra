@@ -92,6 +92,11 @@ audit_log = Table("audit_log", metadata,
                   Column("actor", String, nullable=False), Column("case_id", Integer, index=True),
                   Column("action", String, nullable=False), Column("detail", Text))
 
+# questions nobody could answer, so supervisors can add vetted answers; numbers stripped, kept 30 days
+unanswered = Table("unanswered", metadata,
+                   Column("id", Integer, primary_key=True), Column("at", DateTime, default=now, index=True),
+                   Column("question", Text, nullable=False))
+
 conversations = Table("conversations", metadata,
                       Column("id", Integer, primary_key=True),
                       Column("case_id", Integer, ForeignKey("cases.id", ondelete="SET NULL")),

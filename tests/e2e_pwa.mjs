@@ -12,6 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fail = m => { console.error("FAIL:", m); process.exit(1); };
 
 const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${PORT}`, "--no-first-run",
+  "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
   `--user-data-dir=${mkdtempSync(join(tmpdir(), "pm-e2e-"))}`, "about:blank"], { stdio: "ignore" });
 process.on("exit", () => chrome.kill());
 
@@ -65,6 +66,15 @@ await narrow("work-list");
 await type("#ask-q", "ದಾಖಲೆಗಳು ಏನು ಬೇಕು?");
 await click("#ask-btn");
 await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "ask answer (fallback: Lyzr not set up in e2e)");
+if (!(await js("document.querySelector('#ask-audio')?.getAttribute('src') === '/api/ask/audio/fallback'"))) fail("no listen button on the answer: " + await js("document.querySelector('#o-ask').innerHTML"));
+// speak a question (fake microphone): record, stop, upload, answer
+await js("document.querySelector('#o-ask').innerHTML = ''");
+await click("#mic-btn");
+await until("document.querySelector('#mic-btn').textContent.includes('⏹')", "recording started");
+await sleep(1200);
+await click("#mic-btn");
+await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "voice answer (fallback)");
+await narrow("work-list with answer");
 await shot("1-worklist");
 
 // 2. one case all the way to the PDF

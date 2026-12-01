@@ -8,8 +8,9 @@ import sqlalchemy as sa
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
-from server import admin, auth, db, jobs, whatsapp
+from server import admin, auth, db, jobs, lyzr, whatsapp
 from server.adapters import build
 from server.cases import CaseNotFound, CaseService
 
@@ -215,7 +216,35 @@ def create_app(settings, adapters=None) -> FastAPI:
         q = body.get("question")
         if not isinstance(q, str) or not q.strip():
             return JSONResponse({"error": "bad question"}, status_code=422)
-        return service.process_helper.ask(q)
+        return with_audio(service.process_helper.ask(q))
+
+    def with_audio(r):
+        return {**r, "audio_url": f"/api/ask/audio/{r['id'] or 'fallback'}"}
+
+    @app.post("/api/ask/voice")
+    async def ask_voice(audio: UploadFile = File(...), u=Depends(user)):
+        data = await audio.read(2_000_001)
+        if len(data) > 2_000_000:
+            return JSONResponse({"error": "recording too long"}, status_code=413)
+        h = service.process_helper
+        try:
+            heard = await run_in_threadpool(h.listen, data, audio.filename or "q.webm") if h.ready else ""
+        except Exception:  # noqa: BLE001 - speech service down: same as not heard
+            log.exception("speech to text failed")
+            heard = ""
+        r = await run_in_threadpool(h.ask, heard) if heard else dict(lyzr.FALLBACK)
+        return {**with_audio(r), "transcript": heard}
+
+    @app.get("/api/ask/audio/{key}")
+    def ask_audio(key: str, u=Depends(user)):
+        try:
+            path = service.process_helper.speech(key)
+        except Exception:  # noqa: BLE001 - speech service down: the text is still on screen
+            log.exception("text to speech failed")
+            raise HTTPException(503, "speech unavailable")
+        if path is None:
+            raise HTTPException(404, "no such answer")
+        return FileResponse(path, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})
 
     @app.get("/api/dashboard")
     def dashboard(u=Depends(user)):
@@ -230,6 +259,9 @@ def create_app(settings, adapters=None) -> FastAPI:
                 c.c.stage != "done", c.c.created_at < db.now() - timedelta(days=30))).scalar()
             review = {r: n for r, n in cn.execute(sa.select(c.c.review_reason, sa.func.count())
                                                   .where(c.c.review_reason.is_not(None)).group_by(c.c.review_reason))}
-        return {"by_village_stage": by, "older_than_30_days": old, "needs_review": review}
+            q = db.unanswered.c.question
+            unanswered = [{"question": t, "count": n} for t, n in cn.execute(
+                sa.select(q, sa.func.count().label("n")).group_by(q).order_by(sa.desc("n"), q).limit(50))]
+        return {"by_village_stage": by, "older_than_30_days": old, "needs_review": review, "unanswered": unanswered}
 
     return app

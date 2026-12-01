@@ -27,9 +27,15 @@ def client():
     return SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
 
 
+# Sent explicitly: the SDK guesses from the extension, and macOS guesses .m4a as audio/mp4a-latm, which Sarvam rejects.
+AUDIO_TYPES = {".webm": "audio/webm", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".mp3": "audio/mpeg",
+               ".wav": "audio/wav", ".aac": "audio/aac"}
+
+
 def stt(c, path):
+    mime = AUDIO_TYPES.get(Path(path).suffix.lower(), "application/octet-stream")
     with open(path, "rb") as f:
-        r = c.speech_to_text.transcribe(file=(os.path.basename(path), f.read()), model=STT_MODEL,
+        r = c.speech_to_text.transcribe(file=(os.path.basename(path), f.read(), mime), model=STT_MODEL,
                                         mode="transcribe", language_code="kn-IN", **({"keyterms": KEYTERMS} if KEYTERMS else {}))
     return r.transcript
 

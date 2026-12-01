@@ -88,7 +88,7 @@ class CaseService:
     def __init__(self, engine, adapters, settings):
         self.engine, self.adapters, self.settings = engine, adapters, settings
         from server.lyzr import ProcessHelper
-        self.process_helper = ProcessHelper(settings)
+        self.process_helper = ProcessHelper(settings, engine=engine)
         Path(settings.files_dir).mkdir(parents=True, exist_ok=True)
 
     # ---------- reading ----------

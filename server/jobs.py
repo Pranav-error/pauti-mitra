@@ -49,6 +49,8 @@ def run_retention(service, settings, now) -> int:
             db.cases.c.stage == "done", db.cases.c.done_at < now - timedelta(days=settings.retention_days)))]
     for cid in old:
         service.forget("job:retention", cid)
+    with service.engine.begin() as c:
+        c.execute(db.unanswered.delete().where(db.unanswered.c.at < now - timedelta(days=30)))
     return len(old)
 
 

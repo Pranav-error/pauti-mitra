@@ -8,8 +8,13 @@ off-topic and injection questions. Anything not clearly matched goes to the Nada
 Never used for a family's own heirs, shares or land: those come only from our code.
 """
 import concurrent.futures
+import datetime
+import hashlib
 import json
+import os
 import re
+import tempfile
+import threading
 from pathlib import Path
 
 FAQ = json.loads((Path(__file__).resolve().parents[1] / "kb" / "faq.json").read_text())
@@ -34,10 +39,69 @@ def message(question):
     return f"VETTED QUESTIONS (id: question):\n{MENU}\n\nQUESTION: {_scrub(question)}"
 
 
+def _suffix(filename):
+    ext = Path(filename).suffix.lower()
+    if ext == ".mp4":    # Safari's recording; Sarvam takes it as audio only when named .m4a
+        return ".m4a"
+    return ext if ext in (".webm", ".ogg", ".m4a", ".mp3", ".wav", ".aac") else ".webm"
+
+
+def _sarvam_stt(audio, filename):
+    import voice   # engine/voice.py: Sarvam saaras, Kannada
+    with tempfile.NamedTemporaryFile(suffix=_suffix(filename)) as f:
+        f.write(audio)
+        f.flush()
+        return voice.stt(voice.client(), f.name)
+
+
+def _sarvam_tts(text):
+    import voice   # Sarvam bulbul, the agent's voice
+    with tempfile.TemporaryDirectory() as d:
+        return Path(voice.tts(voice.client(), voice.speakable(text), os.path.join(d, "a.mp3"))).read_bytes()
+
+
 class ProcessHelper:
-    def __init__(self, settings, run=None):
+    def __init__(self, settings, run=None, engine=None, stt=None, tts=None):
         self.ready = bool(settings.lyzr_api_key and settings.lyzr_agent_id)
-        self.settings, self._run, self._agent = settings, run, None
+        self.settings, self._run, self._agent, self.engine = settings, run, None, engine
+        self._stt, self._tts = stt or _sarvam_stt, tts or _sarvam_tts
+        self._lock, self._day, self._used = threading.Lock(), None, 0
+
+    def _take(self):
+        """ASK_DAILY_CAP paid calls a day (Lyzr and Sarvam), so a public demo cannot drain the credits.
+        ponytail: in-memory, resets on restart; move to the db if several server processes run."""
+        with self._lock:
+            today = datetime.date.today()
+            if self._day != today:
+                self._day, self._used = today, 0
+            self._used += 1
+            return self._used <= self.settings.ask_daily_cap
+
+    def _log_unanswered(self, question):
+        if self.engine is not None:
+            from server import db
+            with self.engine.begin() as c:
+                c.execute(db.unanswered.insert().values(question=_scrub(question)[:300]))
+
+    def listen(self, audio, filename):
+        """A spoken question to text (Kannada). Empty string when over the cap or nothing was heard."""
+        if not self._take():
+            return ""
+        return (self._stt(audio, filename) or "").strip()
+
+    def speech(self, key):
+        """Spoken vetted answer (or the fallback) as mp3 bytes; made once per text, then served from disk."""
+        f = BY_ID.get(key)
+        if f is None and key != "fallback":
+            return None
+        text = f"{f['a_kn']} {NOTE_KN}" if f else FALLBACK_KN
+        path = Path(self.settings.files_dir) / "ask-audio" / f"{key}-{hashlib.sha256(text.encode()).hexdigest()[:10]}.mp3"
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".part")
+            tmp.write_bytes(self._tts(text))
+            tmp.replace(path)
+        return path
 
     def _sdk_run(self, msg):
         if self._agent is None:
@@ -47,7 +111,7 @@ class ProcessHelper:
         return self._agent.run(msg, user_id="pauti-mitra").response
 
     def ask(self, question, session_id=None) -> dict:
-        if not self.ready:
+        if not self.ready or not self._take():
             return FALLBACK
         try:
             reply = _POOL.submit(self._run or self._sdk_run, message(question)).result(timeout=TIMEOUT_S)
@@ -56,6 +120,8 @@ class ProcessHelper:
         m = re.search(r'"id"\s*:\s*"([a-z0-9-]+)"', reply or "")
         f = BY_ID.get(m.group(1)) if m else None
         if f is None:
+            if m:   # Lyzr answered "none" (or an id we don't have): a question worth adding an answer for
+                self._log_unanswered(question)
             return FALLBACK
         return {"id": f["id"], "answer": f["a_en"], "answer_kn": f["a_kn"], "question_kn": f["q_kn"],
                 "source": SOURCE, "say_kn": f"{f['a_kn']} {NOTE_KN}"}

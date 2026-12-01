@@ -77,7 +77,8 @@ async function worklist() {
     <div id="items">${r.items.length ? "" : `<p class="muted">ಏನೂ ಇಲ್ಲ / Nothing here</p>`}</div></section>
     <section><h2>ಪ್ರಕ್ರಿಯೆ ಬಗ್ಗೆ ಕೇಳಿ / Ask about the process <small>ದಾಖಲೆ, ಸಮಯ, ಹಂತಗಳು / documents, time, steps</small></h2>
     <div class="row"><label class="wide">ಪ್ರಶ್ನೆ / Question<input id="ask-q" maxlength="1000"></label></div>
-    <button id="ask-btn" type="button">ಕೇಳಿ / Ask</button><div class="out" id="o-ask"></div></section>`;
+    <button id="ask-btn" type="button">ಕೇಳಿ / Ask</button>
+    <button id="mic-btn" type="button" class="ghost" hidden>🎤 ಮಾತನಾಡಿ ಕೇಳಿ / Speak</button><div class="out" id="o-ask"></div></section>`;
   for (const it of r.items) {
     const b = document.createElement("button");
     b.type = "button";
@@ -91,15 +92,52 @@ async function worklist() {
     };
     $("items").appendChild(b);
   }
+  const answer = (r, heard) => {
+    if (r.error) return show("o-ask", r.error, true);
+    show("o-ask", (heard ? `<p class="muted">ನೀವು ಕೇಳಿದ್ದು / You asked: ${esc(heard)}</p>` : "") +
+      (r.id ? `<p class="muted">ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ / Answering: <b>${esc(r.question_kn)}</b></p>` : "") +
+      `<p class="say">${esc(r.say_kn)}</p>` +
+      (r.audio_url ? `<audio id="ask-audio" controls preload="none" src="${esc(r.audio_url)}"></audio>` : "") +
+      (r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : ""));
+  };
   $("ask-btn").onclick = async () => {
     const q = $("ask-q").value.trim();
     if (!q) return;
     show("o-ask", "…");
-    const r = await post("/api/ask", {question: q});
-    if (r.error) return show("o-ask", r.error, true);
-    show("o-ask", (r.id ? `<p class="muted">ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ / Answering: <b>${esc(r.question_kn)}</b></p>` : "") +
-      `<p class="say">${esc(r.say_kn)}</p>${r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : ""}`);
+    answer(await post("/api/ask", {question: q}));
   };
+  // Speak a question: tap to start, tap again to send (max 30 s). Needs a mic and https (or localhost).
+  if (window.MediaRecorder && navigator.mediaDevices) {
+    $("mic-btn").hidden = false;
+    let rec = null;
+    $("mic-btn").onclick = async () => {
+      if (rec) return rec.stop();
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+      catch { return show("o-ask", "ಮೈಕ್ ಅನುಮತಿ ಇಲ್ಲ / Microphone not allowed", true); }
+      const parts = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = e => parts.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        clearTimeout(rec.limit);
+        const type = rec.mimeType || "audio/webm";
+        rec = null;
+        $("mic-btn").textContent = "🎤 ಮಾತನಾಡಿ ಕೇಳಿ / Speak";
+        show("o-ask", "…");
+        const fd = new FormData();
+        fd.append("audio", new Blob(parts, {type}), type.includes("mp4") ? "q.mp4" : type.includes("ogg") ? "q.ogg" : "q.webm");
+        const r = await fetch("/api/ask/voice", {method: "POST", body: fd});
+        if (r.status === 401) { location.hash = "#/login"; return; }
+        const d = await r.json().catch(() => ({error: `error ${r.status}`}));
+        answer(r.ok ? d : {error: d.error || d.detail || `error ${r.status}`}, d.transcript);
+        if (r.ok && d.audio_url) $("ask-audio")?.play().catch(() => {});
+      };
+      rec.start();
+      rec.limit = setTimeout(() => rec && rec.stop(), 30000);
+      $("mic-btn").textContent = "⏹ ನಿಲ್ಲಿಸಿ, ಕಳುಹಿಸಿ / Stop and send";
+    };
+  }
   const refilter = () => { const p = new URLSearchParams(); if ($("f-vil").value) p.set("village", $("f-vil").value); if ($("f-stage").value) p.set("stage", $("f-stage").value); location.hash = `#/worklist?${p}`; };
   $("f-vil").onchange = $("f-stage").onchange = refilter;
   if ($("walkin-btn")) $("walkin-btn").onclick = async () => {
@@ -340,7 +378,9 @@ async function dashboard() {
     <div class="table-wrap"><table><tr><th>ಗ್ರಾಮ / Village</th>${stages.map(s => `<th>${esc(STAGE_KN[s])}</th>`).join("")}</tr>
     ${rows.map(([v, by]) => `<tr><td>${esc(v)}</td>${stages.map(s => `<td>${esc(by[s] || "")}</td>`).join("")}</tr>`).join("")}</table></div>
     <h2>ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲನೆ / Needs review</h2>
-    ${Object.entries(d.needs_review).map(([r, n]) => `<p>${esc(n)} · ${esc(r)}</p>`).join("") || `<p class="muted">ಯಾವುದೂ ಇಲ್ಲ / none</p>`}</section>`;
+    ${Object.entries(d.needs_review).map(([r, n]) => `<p>${esc(n)} · ${esc(r)}</p>`).join("") || `<p class="muted">ಯಾವುದೂ ಇಲ್ಲ / none</p>`}
+    <h2>ಉತ್ತರ ಸಿಗದ ಪ್ರಶ್ನೆಗಳು / Questions we could not answer <small>last 30 days; add answers for common ones to kb/faq.json</small></h2>
+    ${(d.unanswered || []).map(u => `<p>${esc(u.count)} × ${esc(u.question)}</p>`).join("") || `<p class="muted">ಯಾವುದೂ ಇಲ್ಲ / none</p>`}</section>`;
 }
 
 // ---------- router ----------

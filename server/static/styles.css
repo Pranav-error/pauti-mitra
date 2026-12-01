@@ -35,3 +35,4 @@ td, th { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: lef
 .note { display: block; font-size: 13px; color: var(--warn); margin-top: 4px; }
 .event { border-left: 3px solid var(--line); padding: 4px 0 4px 10px; margin: 6px 0; font-size: 14px; }
 .wide { width: 100%; }
+audio { width: 100%; margin: 6px 0; }
