@@ -21,9 +21,9 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 | **3. Kannada voice** | Forms and portals need reading and typing | Speech in, spoken Kannada out, on the officer's phone or WhatsApp |
 
 **Why the government gains** (expected, not yet measured):
-- **Money reaches living owners.** Land in a dead person's name makes the family ineligible for schemes such as PM-Kisan, and the Centre has told states to update succession records ([PM-KISAN clarification](https://fw.pmkisan.gov.in/Documents/ClarificationsrelatingtoClauses.pdf)).
-- **The state's own pouthi drive finishes with fewer failed visits.** Our tool prepares the files that drive needs.
 - **More land can be sold or mortgaged, and a sale pays duty.** A family release or gift deed pays only a small fixed fee, but a sale pays about 5% stamp duty plus 1% registration on the land's value (plus cess and surcharge; rates from [ClearTax](https://cleartax.in/s/stamp-duty-and-registration-charges-in-karnataka), a blog, confirm on Kaveri). Karnataka's stamps and registration receipts were about **₹22,353 crore in 2024-25** against a ₹26,000 crore budget ([CAG, provisional](https://cag.gov.in/uploads/state_accounts_report/account-report-MKI-Mar-2025-P-06811f7f1a2eef4-38090589.pdf)).
+- **Fees on land that changes use (next step, not built).** State audits repeatedly find conversion fines and compounding fees not levied: ₹103 crore leviable but not levied in the 2008 report, partly contested by the department ([CAG](https://cag.gov.in/uploads/old_reports/state/Karnataka/2008/Revenue/Revenuve_%20Karnataka_2008/rev-chap_4.pdf)). Conversion applications rose 71% in one year ([Deccan Herald](https://www.deccanherald.com/india/karnataka/demand-for-farmland-conversion-spikes-in-karnataka-1154838.html)). Our map-overlap checks could later flag land used differently from its record.
+- **Money reaches the right families.** Land in a dead person's name makes the family ineligible for schemes such as PM-Kisan, and the Centre has told states to update succession records ([PM-KISAN clarification](https://fw.pmkisan.gov.in/Documents/ClarificationsrelatingtoClauses.pdf)). The state set a six-month target to move these titles free of charge; our tool prepares the files that drive needs.
 
 **Scenario, not a forecast** (our assumptions are marked; a pilot would replace them): of the 52.55 lakh holdings, if only **1% (52,550)** are sold after the record is cleared, at an **assumed ₹10 lakh each**, that is ₹5,255 crore of sales and at least **₹315 crore** of duty and fees (6%), about 1.4% of one year's receipts. Every 1 lakh dead-owner records still being paid PM-Kisan at ₹6,000 a year is ₹60 crore a year (arithmetic; how many are paid is not known).
 
@@ -75,11 +75,6 @@ Pauti Mitra does not make the government's process faster. It changes what the f
 | **2. Problems found before the visit** | A court case, a pending sale or a missing paper shows up at the counter, and the family makes another trip. | Live Bhoomi and e-Chawadi checks run first. Blockers are shown with the reason, and one pack lists every paper. |
 | **3. Reachable by voice, in Kannada** | Forms and portals assume reading and typing. A family in a village needs someone to do it for them. | Speech in and out, on the officer's phone or WhatsApp. Common process questions get vetted fixed answers. |
 
-**Why it matters beyond the family** (benefits we expect, not yet measured; no figures are claimed):
-
-- **More land can be sold, divided or mortgaged.** Registration and stamp duty follow transactions. Figures not sourced yet.
-- **Fewer blocked loan and scheme claims,** because the record shows the living owners. Needs a source.
-- **Fewer repeat applications and disputes** for officers to handle, because a complete pack arrives first.
 
 Government-gain research with sources, scenario and unverified items: [docs/government-gains-research.md](docs/government-gains-research.md). More, with sources: [docs/problem.md](docs/problem.md). How Karnataka's process works: [docs/karnataka-system.md](docs/karnataka-system.md).
 

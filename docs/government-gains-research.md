@@ -2,6 +2,8 @@
 
 Researched 2026-12-12. Secondary sources unless marked. Items we could not verify are listed at the end, and none of them are used in the deck or README.
 
+**Mentor guidance, 2026-12-12:** lead with land sales (A), then conversion fees (C), then scheme money (B). **Do not pitch section 3 (transparency):** a government client will not want it. Section 3 stays here as research only; it is not in the deck or README.
+
 ## 1. The size of the problem
 
 - **52.55 lakh** land holdings still exist in the names of deceased farmers, rendering them ineligible for central schemes such as PM-Kisan. Officials were directed to transfer them free of charge within six months; about 20,000 transfers were completed in the previous month. Revenue Minister Krishna Byre Gowda, PTI, 23 July 2025 (page read): <https://www.theweek.in/wire-updates/national/2025/07/23/mds7-ka-minister-pension-fraud.html>
