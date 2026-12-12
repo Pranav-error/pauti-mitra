@@ -8,6 +8,27 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 
 ---
 
+## The pitch in 30 seconds
+
+**The problem.** Over 52 lakh land holdings in Karnataka still sit in the names of dead farmers ([PTI, 23 Jul 2025](https://www.theweek.in/wire-updates/national/2025/07/23/mds7-ka-minister-pension-fraud.html)). The state is moving them to the heirs, free of charge, door to door. Families still arrive unprepared.
+
+**What we change.** We do not make the government faster. We change what arrives at the counter.
+
+| | Before | After |
+|---|---|---|
+| **1. Complete application** | Heirs missed, often daughters | Every heir and exact share, computed by tested code; the family confirms a read-back |
+| **2. Problems found early** | A court case or pending sale shows up at the counter | Live Bhoomi and e-Chawadi checks before the visit |
+| **3. Kannada voice** | Forms and portals need reading and typing | Speech in, spoken Kannada out, on the officer's phone or WhatsApp |
+
+**Why the government gains** (expected, not yet measured):
+- **Money reaches living owners.** Land in a dead person's name makes the family ineligible for schemes such as PM-Kisan, and the Centre has told states to update succession records ([PM-KISAN clarification](https://fw.pmkisan.gov.in/Documents/ClarificationsrelatingtoClauses.pdf)).
+- **The state's own pouthi drive finishes with fewer failed visits.** Our tool prepares the files that drive needs.
+- **More land can be sold or mortgaged,** which brings registration and stamp duty. No figure claimed.
+
+**Who pays.** Families: free. Banks, NBFCs and cooperatives: per land report. Service centres (CSC / Grama One): per application. Prices are not set yet.
+
+---
+
 ## Contents
 
 1. [The problem](#1-the-problem)
@@ -96,15 +117,21 @@ sequenceDiagram
   O->>F: Explains consent
   F-->>O: Agrees
   O->>App: Consent, family tree, village + survey
+  rect rgba(168, 85, 247, 0.28)
+  Note over App,Gov: CHANGE 2: problems found BEFORE the visit
   App->>Tools: find_land
   Tools->>Gov: RTC owners
   Gov-->>Tools: Owners (is the deceased on it?)
   App->>Tools: check_blockers, compute_heirs
   Tools->>Gov: Court cases, pending mutations, e-Pouthi
   Tools-->>App: Blockers (green/amber/red/unknown) + heirs and shares
+  end
+  rect rgba(168, 85, 247, 0.28)
+  Note over O,F: CHANGE 1: every heir counted, family confirms
   App-->>O: Read-back text (code-written Kannada)
   O->>F: Reads it aloud
   F-->>O: "Yes, correct"
+  end
   O->>App: Confirm, make pack
   App-->>O: PDF pack (print)
   Note over O,F: Visit day: OTPs from every heir, MR number issued
@@ -124,6 +151,8 @@ sequenceDiagram
   participant STT as Sarvam saaras (speech to text)
   participant A as Agent (sarvam-105b + tools)
   participant TTS as Sarvam bulbul (text to speech)
+  rect rgba(168, 85, 247, 0.28)
+  Note over F,TTS: CHANGE 3: Kannada voice in, spoken Kannada out
   F->>WA: Voice note (Kannada)
   WA->>WA: Check Meta signature, reply 200 at once
   WA->>STT: Audio
@@ -133,6 +162,7 @@ sequenceDiagram
   WA->>TTS: Reply (fractions spelled out)
   TTS-->>WA: mp3
   WA-->>F: Text + spoken reply
+  end
   Note over F,A: After the read-back and "yes"
   A-->>WA: make_papers
   WA-->>F: PDF pack (sent once)
