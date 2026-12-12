@@ -124,7 +124,7 @@ sequenceDiagram
   Tools-->>App: Blockers (green/amber/red/unknown) + heirs and shares
   end
   rect rgba(168, 85, 247, 0.28)
-  Note over O,F: CHANGE 1: every heir counted, family confirms
+  Note over F,App: CHANGE 1: every heir counted, family confirms
   App-->>O: Read-back text (code-written Kannada)
   O->>F: Reads it aloud
   F-->>O: "Yes, correct"
