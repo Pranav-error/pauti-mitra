@@ -81,7 +81,7 @@ Pauti Mitra does not make the government's process faster. It changes what the f
 - **Fewer blocked loan and scheme claims,** because the record shows the living owners. Needs a source.
 - **Fewer repeat applications and disputes** for officers to handle, because a complete pack arrives first.
 
-More, with sources: [docs/problem.md](docs/problem.md). How Karnataka's process works: [docs/karnataka-system.md](docs/karnataka-system.md).
+Government-gain research with sources, scenario and unverified items: [docs/government-gains-research.md](docs/government-gains-research.md). More, with sources: [docs/problem.md](docs/problem.md). How Karnataka's process works: [docs/karnataka-system.md](docs/karnataka-system.md).
 
 ## 2. What Pauti Mitra does
 
