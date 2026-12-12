@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY engine engine
 COPY server server
+COPY kb kb
 RUN useradd -m pauti && mkdir -p /data && chown pauti /data
 USER pauti
 EXPOSE 8000
