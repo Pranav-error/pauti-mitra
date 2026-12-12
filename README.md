@@ -4,6 +4,8 @@
 
 Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land records too unclear to sell, inherit or borrow against. Shortlisted (Top 100) for the prototype round.
 
+**Live demo:** https://pauti-mitra-demo.onrender.com (log in with `demo` / `demo`; made-up records only; the first visit can take a minute to wake the free server).
+
 ---
 
 ## Contents
@@ -40,6 +42,22 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 
   Each failed visit costs the officer and the family another trip.
 
+### What we change: before and after
+
+Pauti Mitra does not make the government's process faster. It changes what the family and the officer bring to it. Three changes:
+
+| | Before | After (what the prototype does) |
+|---|---|---|
+| **1. A complete application** | The family does not know who the legal heirs are. Heirs are missed, often daughters. A missed heir can challenge the transfer later. | The family is asked about every child, married daughters too. Heirs and exact shares come from the Act, written as code with tests. A share is given up only by that heir's own registered deed. |
+| **2. Problems found before the visit** | A court case, a pending sale or a missing paper shows up at the counter, and the family makes another trip. | Live Bhoomi and e-Chawadi checks run first. Blockers are shown with the reason, and one pack lists every paper. |
+| **3. Reachable by voice, in Kannada** | Forms and portals assume reading and typing. A family in a village needs someone to do it for them. | Speech in and out, on the officer's phone or WhatsApp. Common process questions get vetted fixed answers. |
+
+**Why it matters beyond the family** (benefits we expect, not yet measured; no figures are claimed):
+
+- **More land can be sold, divided or mortgaged.** Registration and stamp duty follow transactions. Figures not sourced yet.
+- **Fewer blocked loan and scheme claims,** because the record shows the living owners. Needs a source.
+- **Fewer repeat applications and disputes** for officers to handle, because a complete pack arrives first.
+
 More, with sources: [docs/problem.md](docs/problem.md). How Karnataka's process works: [docs/karnataka-system.md](docs/karnataka-system.md).
 
 ## 2. What Pauti Mitra does
@@ -57,6 +75,8 @@ Pauti Mitra **does not replace the village officer**. It prepares the family *be
 | 7. Read-back | The exact names, shares and land are read back; the family must say yes | Code-written Kannada text |
 | 8. Papers | One bilingual PDF: heirs and shares, blockers, checklist, OTP-day list, family tree drawing, affidavit draft, next steps | `papers.py` |
 | 9. Track | After the visit: not started, in progress, done (all heirs on the new RTC), or **someone else's sale is pending** | Bhoomi + e-Chawadi mutation register |
+
+**Ask a process question, by text or by voice.** Families and officers ask general questions ("what documents?", "how long?", "is a married daughter an heir?") in any wording: Kannada, English, mixed, or Kannada typed in English letters. A **Lyzr agent** (gpt-4o) only decides which of our **23 vetted answers** in [`kb/faq.json`](kb/faq.json) fits, or "none". The family always gets our own fixed text, in Kannada and English, never generated words; the screen shows which question was answered, and a spoken version (Sarvam) can be played. Anything not clearly matched, about the family's own shares, off-topic, or an injection attempt gets "ask at the Nadakacheri". Questions nobody could answer appear on the supervisor dashboard, so new vetted answers can be added.
 
 **Karnataka's order is kept:** every heir goes on the RTC jointly first. Dividing the land (a registered partition deed, then the 11E sketch / podi) is a separate, later step, so the family does not need to agree on the split to start.
 
@@ -149,6 +169,11 @@ flowchart TB
     TRK["track_transfer<br/>tracker.py"]
   end
 
+  subgraph ASK["Process questions"]
+    RT["Lyzr agent (gpt-4o)<br/>picks one vetted answer id, or none"]
+    FAQ[("kb/faq.json<br/>23 vetted answers, Kannada + English")]
+  end
+
   subgraph READ["RTC photo reader (built and measured, not yet wired into chat)"]
     T1["Tier 1: Tesseract + rules<br/>rtc_reader.py, free"]
     T2["Tier 2: Sarvam document intelligence<br/>only when tier 1 fails"]
@@ -166,6 +191,9 @@ flowchart TB
   LLM --> TTS --> WA
   LLM <-->|"same tools, same gates"| CASE
   OP -->|"HTTP API, login, village scope"| CASE
+  OP -->|"Ask: text, or voice via speech to text"| RT
+  LLM -->|ask_procedure| RT
+  RT -->|id| FAQ
   CASE --> CON & FAM & LAND & BLK & HEI & RB & PAP & TRK
   LAND --> SI
   LAND --> BH
@@ -218,12 +246,13 @@ stateDiagram-v2
 | Layer | Component | What it does | State |
 |---|---|---|---|
 | Server | [`server/cases.py`](server/cases.py) | The case service: the only writer of case data. Enforces the gates, writes an audit row for every action (no names in it), stores the family as rows, keeps the heir result with the rules version | Built, tested |
-| | [`server/api.py`](server/api.py) + [`server/auth.py`](server/auth.py) | HTTP API. Officer login (scrypt passwords, signed session cookie, 5 failed logins then a 15-minute wait), roles (operator, officer, supervisor read-only, admin), each officer sees only their villages (another village's case is a 404), 120 requests a minute per user, work-list CSV import (Excel files ok), supervisor dashboard | Built, tested |
+| | [`server/api.py`](server/api.py) + [`server/auth.py`](server/auth.py) | HTTP API. Officer login (scrypt passwords, signed session cookie, 5 failed logins then a 15-minute wait), roles (operator, officer, supervisor read-only, admin), each officer sees only their villages (another village's case is a 404), 120 requests a minute per user, work-list CSV import (Excel files ok), supervisor dashboard (including questions we could not answer) | Built, tested |
 | | [`server/jobs.py`](server/jobs.py) | Daily job: checks a seventh of the visited cases each day, so each is tracked weekly. A stage change notifies the family on WhatsApp and the officer's work-list; someone else's pending sale is marked urgent. Deletes a case 90 days after the transfer is done | Built, tested |
+| | [`server/lyzr.py`](server/lyzr.py), [`kb/faq.json`](kb/faq.json) | Process questions: sends the question (long numbers stripped) and the list of vetted questions to the Lyzr router agent, then returns our fixed answer for the id it picks, or "ask the Nadakacheri". Voice questions go through Sarvam speech to text; spoken answers are made once per answer and cached. At most `ASK_DAILY_CAP` paid calls a day. Unanswered questions are logged for supervisors (30 days) | Built, tested; live eval in 10 |
 | | [`server/db.py`](server/db.py), [`server/admin.py`](server/admin.py) | Tables (SQLite now, PostgreSQL by changing `DATABASE_URL`). Admin commands: add users, import the work-list, seed demo data, encrypted backup and restore | Built, tested |
-| Channels | [`server/static/`](server/static/) | Officer app (PWA, installable on a phone): work-list with stage filters, the 6-step case screen, history, dashboard. Kannada first, large buttons. Saves the family on the phone when offline and sends it once when back online | Built, tested in headless Chrome |
+| Channels | [`server/static/`](server/static/) | Officer app (PWA, installable on a phone): work-list with stage filters and an Ask box (type or 🎤 speak a question, hear the answer), the 6-step case screen, history, dashboard. Kannada first, large buttons. Saves the family on the phone when offline and sends it once when back online | Built, tested in headless Chrome |
 | | [`server/whatsapp.py`](server/whatsapp.py) | Meta Cloud API webhook on the same server. Checks the `X-Hub-Signature-256` signature, answers 200 at once, handles each message in a worker thread. Voice note in: text plus spoken reply out. PDF sent once. The phone number is stored only hashed and encrypted | Built, tested offline; needs Meta values |
-| | [`engine/agent.py`](engine/agent.py) | The agent loop (sarvam-105b, `reasoning_effort=low`) with 11 tools, each a case-service call. Terminal chat, `--script` for scripted runs, `PAUTI_DEMO=1` for a made-up land record | Built |
+| | [`engine/agent.py`](engine/agent.py) | The agent loop (sarvam-105b, `reasoning_effort=low`) with 12 tools: 11 case-service calls plus `ask_procedure` for general process questions. Terminal chat, `--script` for scripted runs, `PAUTI_DEMO=1` for a made-up land record | Built |
 | Language | [`engine/voice.py`](engine/voice.py) | Speech to text with `saaras:v4` and domain keyterms (ಹಿಸ್ಸಾ, ಸರ್ವೆ ನಂಬರ್, ಪೌತಿ...). Text to speech with `bulbul:v4-flash`, voice `chaitra_kn_conversation`. Spells out fractions before speaking. `--roundtrip` scores speech recognition | Built |
 | Tools | [`engine/heirs.py`](engine/heirs.py) | Heir rules engine: returns heirs and exact fractions, or raises `NeedsReview` with the reason | Built, 11 tests |
 | | [`engine/bhoomi.py`](engine/bhoomi.py) | Walks Bhoomi's public View RTC form (no login, no captcha) to get the current owners, extents and flags. One retry on timeout | Built, live |
@@ -237,7 +266,7 @@ stateDiagram-v2
 | | e-Chawadi | Live RCCMS, mutation register, e-Pouthi. Returns HTML cards, which we parse | Public portal |
 | | Survey index | About 9M survey numbers mapped to district/taluk/hobli/village codes, from the author's cadastral crawl | **Not in this repo** (`PAUTI_DB`) |
 
-**Agent tools:** `record_consent`, `record_family`, `find_land`, `check_blockers`, `compute_heirs`, `read_back`, `confirm_details`, `make_papers`, `track_transfer`, `forget_case`, `request_visit` (puts a WhatsApp family on their village officer's work-list).
+**Agent tools:** `record_consent`, `record_family`, `find_land`, `check_blockers`, `compute_heirs`, `read_back`, `confirm_details`, `make_papers`, `track_transfer`, `forget_case`, `request_visit` (puts a WhatsApp family on their village officer's work-list), `ask_procedure` (a vetted answer to a general process question; never about this family's heirs, shares or land).
 
 ## 7. Design rules: code decides, AI talks
 
@@ -247,7 +276,8 @@ stateDiagram-v2
 4. **Ask instead of picking.** With several hissas, or several villages of the same name, the tools return a question, not a choice. An early version let the model pass an index and it picked the wrong village.
 5. **Owners come from Bhoomi's table, not from reading a photo.** OCR is only used to find the record.
 6. **Cheapest path first (the InfrX cascade):** the survey number said aloud, then the free Tesseract reader, then Sarvam document intelligence only when that fails.
-7. **Facts the model passes are typed.** Religion is a fixed list, because a free-text "ಹಿಂದೂ" once sent a Hindu family to review. Numbers from speech ("ಹದಿನಾರು") are converted to digits.
+7. **Process answers are fixed, reviewed text.** Lyzr only picks which vetted answer fits. We tried generating answers and translating them: on 2026-12-01 machine Kannada turned "auto-mutation" into "auto-gene" and "hissa number" into "participation number", and an AI checker missed some slips. Picking from fixed text removes that whole class of error.
+8. **Facts the model passes are typed.** Religion is a fixed list, because a free-text "ಹಿಂದೂ" once sent a Hindu family to review. Numbers from speech ("ಹದಿನಾರು") are converted to digits.
 
 ## 8. Heir rules covered
 
@@ -303,6 +333,8 @@ So **a photo is a helper, not the main route.** The main route is the officer's 
 
 The weakest case is a short number answer ("ಒಂದು" heard as "ಬಂದು"). Two things catch it: the hissa is checked against Bhoomi's list, and the family hears the read-back.
 
+**Process questions (Lyzr router, live):** `tools/lyzr_setup.py --eval` runs 40 questions against the live agent: colloquial Kannada, Kannada in English letters, English, family-specific ("how many acres do I get?"), off-topic, a bribe question and injection attempts. Three runs on 2026-12-01: **40/40, 39/40, 39/40**. Every miss was a safe "ask the office"; **no wrong answer** in any run. Voice questions recorded the way Chrome (webm) and Safari (mp4) record were heard and matched correctly through Sarvam.
+
 **Cost per case** (one full demo case: 19 model calls, 52.5k input and 7.6k output tokens, 2,296 characters spoken, 43 s of user audio):
 
 | | Low price | High price |
@@ -322,12 +354,13 @@ The range exists because Sarvam's own pricing pages disagree. Speaking replies i
 | `tests/test_api.py` | Login, rate limits, another village's case is 404, supervisor can't change anything, Excel work-list import, dashboard, PDF download, a crash returns no stack trace |
 | `tests/test_agent_tools.py` | The agent's tools on the case service, with a scripted fake model; `request_visit` |
 | `tests/test_whatsapp.py` | Signature, Meta handshake, forged POSTs rejected, voice in/out, PDF once, no phone number in clear anywhere in the database |
+| `tests/test_lyzr.py` | Answers are the vetted text word for word; "none", unknown ids, garbage, a blocked reply or a Lyzr failure all give "ask the office"; numbers never leave our server; the daily cap; unanswered questions logged without numbers and purged after 30 days; voice question to answer, spoken answer made once then cached; bad audio names and oversized recordings refused |
 | `tests/test_jobs.py` | Tracking only after the visit, spread over the week, alerts on change, urgent alert for someone else's sale, portal down changes nothing, purge after 90 days only |
 | `tests/test_auth.py`, `tests/test_adapters.py`, `tests/test_db.py`, `tests/test_backup.py` | Passwords, sessions, village scope; portal rate limit and cache; tables; encrypted backup and restore |
-| `tests/e2e_pwa.mjs` | The officer app in headless Chrome at phone width: login, a full case to the PDF, an offline family save synced once, history |
+| `tests/e2e_pwa.mjs` | The officer app in headless Chrome at phone width: login, Ask by text and by voice (fake microphone: record, upload, answer), a full case to the PDF, an offline family save synced once, history, logout clears unsent drafts |
 | `engine/tracker.py` | Self-check of the stages, including "a sale is not their pouthi" |
 
-Run all: `.venv313/bin/pytest tests` (74 tests) and `tests/run_e2e.sh`. The Docker image was built and the same browser test passed against it.
+Run all: `.venv313/bin/pytest tests` (105 tests) and `tests/run_e2e.sh` (runs offline: it blanks the Lyzr and Sarvam keys). The Docker image was built and the same browser test passed against it.
 
 ## 11. Trust, privacy and safety
 
@@ -340,7 +373,9 @@ Run all: `.venv313/bin/pytest tests` (74 tests) and `tests/run_e2e.sh`. The Dock
 - **Webhook authenticity:** every WhatsApp POST must carry Meta's HMAC signature.
 - **Demos never use a real person as "the deceased".** `PAUTI_DEMO=1` uses a made-up record marked DEMO.
 - **No government data is redistributed:** neither the survey index nor the fetched RTCs.
-- **Secrets** (`SARVAM_API_KEY`, WhatsApp values) live only in `.env`, which is gitignored.
+- **Process questions can't drift.** Families only get our fixed, reviewed answers; long numbers are stripped before a question goes to Lyzr; Lyzr's safety policy also redacts phone numbers and emails; at most `ASK_DAILY_CAP` paid calls a day, so the public demo can't drain the credits.
+- **Unanswered questions** are kept 30 days, numbers removed, visible only to supervisors and admins.
+- **Secrets** (`SARVAM_API_KEY`, `LYZR_API_KEY`, WhatsApp values) live only in `.env`, which is gitignored, and in the host's environment settings.
 
 Twenty harder questions (trust, law, fraud, cost, scale), with answers and evidence: **[docs/hard-questions.md](docs/hard-questions.md)**.
 
@@ -349,7 +384,8 @@ Twenty harder questions (trust, law, fraud, cost, scale), with answers and evide
 - **Not a legal decision.** It prepares; the revenue office decides.
 - **Not covered:** wills, ancestral (joint family) land, disputes, Muslim and Parsi owners, and dividing the land. These are sent to the office with the reason.
 - **Real-world checks still needed:**
-  - a lawyer's review of the affidavit wording,
+  - a lawyer's review of the heir rules, the affidavit wording and every legal statement (checklist sent, reply pending),
+  - a native Kannada speaker's review of the 23 vetted answers (`kn_reviewed` in `kb/faq.json`),
   - recordings of real rural speakers (dialects, older voices, mixed Urdu, Marathi or Telugu),
   - real phone photos of printed RTCs,
   - a pilot with one village officer and a few families.
@@ -368,7 +404,7 @@ docker run -p 8000:8000 -e PAUTI_SECRET=any-long-secret \
 # open http://localhost:8000, log in with demo / demo
 ```
 
-**Public demo on Render:** connect the repo as a Blueprint (`render.yaml`). It runs with made-up records only and sets `PAUTI_SECRET` itself; set `PAUTI_FERNET_KEY` in the dashboard. A real pilot runs on an India-hosted server instead: see [docs/deploy-india-vm.md](docs/deploy-india-vm.md).
+**Public demo on Render** (live at the link at the top): connect the repo as a Blueprint (`render.yaml`); it redeploys on every push to `main`. It runs with made-up records only and sets `PAUTI_SECRET` itself; set `PAUTI_FERNET_KEY`, and for Ask `LYZR_API_KEY`, `LYZR_AGENT_ID`, `SARVAM_API_KEY` and `ASK_DAILY_CAP`, in the service's environment settings. A real pilot runs on an India-hosted server instead: see [docs/deploy-india-vm.md](docs/deploy-india-vm.md).
 
 **Without Docker, needs:**
 - Python 3.13 (3.10+ for the engine scripts alone).
@@ -393,7 +429,8 @@ LYZR_API_KEY=...           # optional: process questions (Lyzr question-router a
 LYZR_AGENT_ID=...          # written by tools/lyzr_setup.py
 ```
 
-**Process questions (Lyzr):** families and officers ask general questions ("what documents?", "how long?") in any wording, Kannada or English. A Lyzr agent (gpt-4o) only picks which of our 23 vetted answers in [`kb/faq.json`](kb/faq.json) fits, or "none". The reply is always our own reviewed text, never generated words, and the officer's screen shows which question it answered. Anything not clearly matched, family-specific ("how much do I get?"), off-topic or an injection attempt gets "ask at the Nadakacheri". Our server strips long numbers before a question leaves it, and Lyzr's safety policy redacts phone numbers and emails. Live check: `tools/lyzr_setup.py --eval` runs 40 test questions (colloquial, romanised, family-specific, injection) against the agent; on 2026-12-01 it scored 40/40, 39/40, 39/40, and every miss was a safe "ask the office", never a wrong answer. Set up once with `.venv313/bin/python tools/lyzr_setup.py`. The Kannada answers still need a native speaker's review (`kn_reviewed` in faq.json).
+Set up Lyzr once with `.venv313/bin/python tools/lyzr_setup.py` (creates the router agent and its safety policy). Editing `kb/faq.json` needs no setup run: the question list is sent with every question.
+
 
 **Environment variables:**
 
@@ -403,6 +440,7 @@ LYZR_AGENT_ID=...          # written by tools/lyzr_setup.py
 | `DATABASE_URL` | Default `sqlite:///pauti.db`; a `postgresql://` URL works too |
 | `PAUTI_FILES` | Where the server keeps PDFs (default `files/`, gitignored) |
 | `PAUTI_JOBS=1` | Run the daily tracking and retention job |
+| `ASK_DAILY_CAP` | Paid Ask calls (Lyzr and speech to text) allowed per day, default 300 |
 | `RETENTION_DAYS`, `TRACK_INTERVAL_DAYS`, `PORTAL_RATE` | 90, 7 and 1 request/second by default |
 | `SURVEY_DB` | Survey index for the server's `public` connectors (same file as `PAUTI_DB`) |
 | `PAUTI_DB` | Path to the survey index SQLite (not in the repo) |
@@ -441,6 +479,10 @@ python3 engine/tracker.py cases/<case>.json          # stage of a transfer
 .venv313/bin/pytest tests
 tests/run_e2e.sh                                     # officer app in headless Chrome
 
+# Process questions (Lyzr)
+.venv313/bin/python tools/lyzr_setup.py --ask "ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?"   # one live question
+.venv313/bin/python tools/lyzr_setup.py --eval                      # 40-question live check
+
 # Measurement tools
 python3 tools/eval_reader.py RTC_DIR $PAUTI_DB        # tier-1 reader vs labels
 python3 tools/compare_ocr.py RTC_DIR SARVAM_HTML_DIR  # Tesseract vs Sarvam
@@ -469,6 +511,7 @@ server/
   jobs.py             weekly tracking with alerts, retention purge
   whatsapp.py         WhatsApp Cloud API webhook
   say.py              Kannada sentences written by code
+  lyzr.py             process questions: Lyzr router, voice in, cached speech out
   static/             officer PWA (HTML, JS, service worker)
 tests/                pytest suite + e2e_pwa.mjs (headless Chrome)
 Dockerfile, render.yaml
@@ -482,13 +525,17 @@ engine/
   voice.py            Sarvam speech in / out
   rtc_reader.py       tier-1 RTC photo reader (Tesseract + rules)
   agent_match.py      name matching against RTC owners
-tools/                measurement: eval_reader, compare_ocr, photo_sim, stress_stt, make_rtcs
+kb/
+  faq.json            23 vetted answers (English + Kannada) for process questions
+  pouthi-process.md   process notes with sources
+tools/                measurement: eval_reader, compare_ocr, photo_sim, stress_stt, make_rtcs;
+                      lyzr_setup.py + lyzr_eval.json (Lyzr agent setup and 40-question live check)
 docs/
   problem.md          the problem, numbers, sources
   karnataka-system.md how pouthi, RTC columns, mutation, RCCMS, podi work; OCR results
   hard-questions.md   20 hard questions, answers, evidence
   design.md, research.md, global-approaches.md, existing-tech.md, gaps-and-plan.md
-deck/                 idea submission deck (PDF + HTML)
+deck/                 idea submission deck; deck/prototype/ = prototype-round deck (PDF + HTML + screens)
 sarvam_check.py       one call to check the Sarvam key
 ```
 
@@ -521,12 +568,14 @@ Shortlisted for the Tech4Bharat 2026 prototype round (submission due 13 Dec 2026
 | Agent (Kannada, tools, gates, code-written facts) | Built; full demo case runs end to end |
 | Papers pack (bilingual PDF) | Built |
 | Kannada voice (speech in, speech out) | Built; measured under phone, noise and speed |
-| Server (API, database, login, village scope, audit, gates) | Built, 74 tests |
+| Server (API, database, login, village scope, audit, gates) | Built; 105 tests in all |
 | Officer app (PWA, offline family entry) | Built; tested in headless Chrome at phone width |
 | Weekly tracking with alerts, 90-day purge | Built, tested with demo data |
-| Docker image, Render blueprint | Built; image tested locally; Render deploy not done yet |
+| Docker image, Render demo | Built; live on Render, browser test passed against it |
+| Process questions (Lyzr router over 23 vetted answers), by text and voice | Built; live eval 40/40, 39/40, 39/40 with no wrong answers; Kannada answers awaiting native review |
 | WhatsApp channel | Built and tested offline; not yet connected to a Meta account |
 | Government connectors (Kutumba, official Bhoomi, e-Janma, state login) | Not built: need department agreements; slots ready in `server/ports.py` |
 | Transfer tracker | Built, live |
 | RTC photo reader | Built and measured; not yet connected to the channels |
-| Lawyer review, real speakers, real photos, officer pilot | Not done yet (needs people) |
+| Lawyer review | Checklist of every legal claim sent; reply pending |
+| Real speakers, real photos, officer pilot | Not done yet (needs people) |
