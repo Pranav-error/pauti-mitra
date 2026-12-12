@@ -23,7 +23,9 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 **Why the government gains** (expected, not yet measured):
 - **Money reaches living owners.** Land in a dead person's name makes the family ineligible for schemes such as PM-Kisan, and the Centre has told states to update succession records ([PM-KISAN clarification](https://fw.pmkisan.gov.in/Documents/ClarificationsrelatingtoClauses.pdf)).
 - **The state's own pouthi drive finishes with fewer failed visits.** Our tool prepares the files that drive needs.
-- **More land can be sold or mortgaged,** which brings registration and stamp duty. No figure claimed.
+- **More land can be sold or mortgaged, and a sale pays duty.** A family release or gift deed pays only a small fixed fee, but a sale pays about 5% stamp duty plus 1% registration on the land's value (plus cess and surcharge; rates from [ClearTax](https://cleartax.in/s/stamp-duty-and-registration-charges-in-karnataka), a blog, confirm on Kaveri). Karnataka's stamps and registration receipts were about **₹22,353 crore in 2024-25** against a ₹26,000 crore budget ([CAG, provisional](https://cag.gov.in/uploads/state_accounts_report/account-report-MKI-Mar-2025-P-06811f7f1a2eef4-38090589.pdf)).
+
+**Scenario, not a forecast** (our assumptions are marked; a pilot would replace them): of the 52.55 lakh holdings, if only **1% (52,550)** are sold after the record is cleared, at an **assumed ₹10 lakh each**, that is ₹5,255 crore of sales and at least **₹315 crore** of duty and fees (6%), about 1.4% of one year's receipts. Every 1 lakh dead-owner records still being paid PM-Kisan at ₹6,000 a year is ₹60 crore a year (arithmetic; how many are paid is not known).
 
 **Who pays.** Families: free. Banks, NBFCs and cooperatives: per land report. Service centres (CSC / Grama One): per application. Prices are not set yet.
 
