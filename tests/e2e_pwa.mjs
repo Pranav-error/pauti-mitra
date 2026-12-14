@@ -189,6 +189,10 @@ await until("document.querySelector('#s-papers .status-tag').textContent === 'Ne
 if (!(await visible("#papers-btn"))) fail("Papers step is not usable after the family confirms");
 await click("#papers-btn");
 await until("!!document.querySelector('#pack-link')", "pack link", 60000);
+if (!(await visible(".packready")) || !(await js("document.querySelector('.packready').innerText.includes('Papers pack is ready')"))) fail("no clear 'pack is ready' card");
+if (!(await js("document.querySelector('#pack-download').hasAttribute('download') && document.querySelector('#pack-download').getAttribute('download').endsWith('.pdf')"))) fail("no Download PDF button");
+await js("document.querySelector('.packready').scrollIntoView({block: 'center'})");
+await shot("7-pack");
 const head = await js(`fetch(document.querySelector('#pack-link').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b).slice(0, 4)))`);
 if (head !== "%PDF") fail(`pack is not a PDF: ${head}`);
 await click("#visit-btn");

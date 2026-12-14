@@ -238,6 +238,17 @@ function readPeople(box) {
 const AFTER = {new: 0, consented: 1, family_recorded: 2, land_found: 3, land_unchecked: 3, checked: 4, confirmed: 5, papers_ready: 6,
   visit_done: 7, in_progress: 7, other_transfer: 7, done: 7};
 
+// the made papers: a clear card with Open and Download, so nobody has to guess whether anything happened
+function packCard(cid) {
+  const url = `/api/cases/${esc(cid)}/pack`;
+  return `<div class="packready" role="status"><span class="tick" aria-hidden="true"></span>
+    <div><b>ಪ್ಯಾಕ್ ಸಿದ್ಧ · Papers pack is ready</b>
+    <span>One PDF: heirs and shares, blockers, document checklist, family tree and an affidavit draft.</span>
+    <div class="actions"><a id="pack-link" class="btn" href="${url}" target="_blank" rel="noopener">ಪ್ಯಾಕ್ ತೆರೆಯಿರಿ / Open pack</a>
+    <a id="pack-download" class="btn ghost" href="${url}" download="pauti-pack-${esc(cid)}.pdf" onclick="this.nextElementSibling.hidden=false">ಡೌನ್‌ಲೋಡ್ / Download PDF</a>
+    <span class="saved" hidden>Saved as pauti-pack-${esc(cid)}.pdf in your Downloads folder.</span></div></div></div>`;
+}
+
 async function caseView(cid) {
   const c = await get(`/api/cases/${cid}`);
   if (c.error) { view().innerHTML = `<section><p class="err">${esc(c.error)}</p><a href="#/worklist">← back</a></section>`; return; }
@@ -306,7 +317,7 @@ async function caseView(cid) {
     <button class="ghost" id="visit-btn" type="button">ಭೇಟಿ ಮುಗಿದಿದೆ (OTP ಆಗಿದೆ) / Visit done</button>
     <button class="ghost" id="track-btn" type="button">ಸ್ಥಿತಿ ನೋಡಿ / Track transfer</button>
     <button class="ghost" id="forget-btn" type="button">ಎಲ್ಲ ಅಳಿಸಿ / Delete all</button>
-    <div class="out" id="o-papers">${n >= 6 ? `<p>✓ <a id="pack-link" href="/api/cases/${esc(c.id)}/pack" target="_blank" rel="noopener">ಪ್ಯಾಕ್ ತೆರೆಯಿರಿ / Open pack (PDF)</a></p>` : ""}</div>
+    <div class="out" id="o-papers">${n >= 6 ? packCard(c.id) : ""}</div>
   </section>`;
 
   // task-list view: the step to do next and the step just finished stay open; older steps fold up, later ones wait
@@ -410,11 +421,12 @@ async function caseView(cid) {
     };
   };
   $("papers-btn").onclick = async () => {
-    show("o-papers", "… (ಸುಮಾರು 10 ಸೆಕೆಂಡ್ / about 10 seconds)");
+    show("o-papers", `<p class="status"><span class="spin"></span>Making the papers pack. This takes about 10 seconds.</p>`);
     const r = await act("papers");
     if (r.error) return show("o-papers", r.error, true);
     setSteps(6);
-    show("o-papers", `<p>✓ <a id="pack-link" href="/api/cases/${esc(cid)}/pack" target="_blank" rel="noopener">ಪ್ಯಾಕ್ ತೆರೆಯಿರಿ / Open pack (PDF)</a></p>`);
+    show("o-papers", packCard(cid));
+    $("o-papers").scrollIntoView({block: "nearest", behavior: "smooth"});
   };
   $("visit-btn").onclick = async () => { const r = await act("visit-done"); if (r.error) return show("o-papers", r.error, true); reload(); };
   $("track-btn").onclick = async () => {
