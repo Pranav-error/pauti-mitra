@@ -49,7 +49,13 @@ window.addEventListener("online", syncDrafts);
 // ---------- screens ----------
 async function login() {
   const cfg = await get("/api/public-config");
-  view().innerHTML = `<section><h2>ಲಾಗಿನ್ / Log in</h2>
+  view().innerHTML = `<section class="hero"><h2>ಪೌತಿ ಮಿತ್ರ · Pauti Mitra</h2>
+    <p class="tag">Inherited land, in the right names. In Kannada.</p>
+    <ul><li><b>Every heir counted</b>, daughters too, shares worked out by tested code</li>
+    <li><b>Problems found before the visit</b>: court cases and pending sales</li>
+    <li><b>Kannada voice</b>, on the officer's phone or WhatsApp</li></ul>
+    ${cfg.demo ? `<button id="demo-btn" type="button">Try the demo · ಡೆಮೊ ನೋಡಿ</button><p class="muted">Made-up records only. The first load can take a moment.</p>` : ""}</section>
+    <section><h2>ಲಾಗಿನ್ / Officer log in</h2>
     <div class="row"><label>ಫೋನ್ / Phone<input id="login-phone" autocomplete="username" inputmode="tel"></label>
     <label>ಪಾಸ್‌ವರ್ಡ್ / Password<input id="login-pw" type="password" autocomplete="current-password"></label></div>
     <button id="login-btn" type="button">ಒಳಗೆ / Log in</button>
@@ -62,6 +68,7 @@ async function login() {
     location.hash = r.role === "supervisor" ? "#/dashboard" : "#/worklist";
   };
   $("login-btn").onclick = go;
+  if ($("demo-btn")) $("demo-btn").onclick = () => { $("login-phone").value = "demo"; $("login-pw").value = "demo"; go(); };
   $("login-pw").onkeydown = e => { if (e.key === "Enter") go(); };
 }
 

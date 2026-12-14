@@ -36,3 +36,9 @@ td, th { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: lef
 .event { border-left: 3px solid var(--line); padding: 4px 0 4px 10px; margin: 6px 0; font-size: 14px; }
 .wide { width: 100%; }
 audio { width: 100%; margin: 6px 0; }
+
+[hidden] { display: none !important; }
+.hero { border-left: 4px solid #7c3aed; }
+.hero h2 { font-size: 22px; margin-bottom: 4px; }
+.hero .tag { margin: 0 0 8px; font-size: 17px; }
+.hero ul { margin: 0 0 10px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
