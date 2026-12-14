@@ -111,7 +111,7 @@ const SC = [
       h: win(f, { x: 270, y: 120, w: 740, h: 444, rot: "perspective(2000px) rotateX(3deg)" }) + `<div class="abs" style="left:270px;top:44px"><span class="chip"><b>${i + 1}</b>${label}</span></div>` +
         `<div class="abs" style="left:270px;top:610px;display:flex;gap:10px">${[0, 1, 2, 3, 4].map(k => `<i style="display:block;width:${k === i ? 54 : 18}px;height:8px;border-radius:4px;background:${k <= i ? "#b9a4ff" : "rgba(255,255,255,.18)"}"></i>`).join("")}</div>`,
       at: i === 0 ? .35 : T("s8", ph), k: i === 0 ? "up" : "fade", d: .45, out: i === 4 ? undefined : T("s8", steps[i + 1][2]) + .25 })); })() },
-  { id: "s9", vo: "s9", z: .01, tr: ["fadeblack", .9], els: (() => {
+  { id: "s9", vo: "s9", z: .01, tr: ["fade", .7], els: (() => {
     const pg = (f, x, y, rot) => `<img src="${u(f)}" style="position:absolute;left:${x}px;top:${y}px;width:330px;border-radius:6px;background:#fff;box-shadow:0 40px 80px -24px rgba(0,0,0,.85);transform:rotate(${rot}deg)">`;
     return [
       { h: `<div style="position:absolute;left:-150px;top:0">${pg("packpg-3.png", 520, 70, 9)}</div>`, at: .35, k: "up", d: 1 },
@@ -119,6 +119,18 @@ const SC = [
       { h: `<div style="position:absolute;left:-150px;top:0">${pg("packpg-1.png", 290, 70, -7)}</div>`, at: .75, k: "up", d: 1 },
       { h: `<div class="abs h1" style="left:760px;top:190px;width:460px;font-size:88px">One pack for the visit.</div>`, at: T("s9", "one pack"), k: "up", d: .8 },
       { h: `<div class="abs lead" style="left:764px;top:470px;width:420px">Heirs, blockers, checklist, family tree, affidavit draft.</div>`, at: T("s9", "the heirs"), k: "up", d: .8 }]; })() },
+  { id: "a1", vo: "a1", z: .008, tr: ["slide", .8], els: [
+    { h: `<div class="abs h1" style="left:80px;top:150px;width:540px;font-size:80px">Fixed answers.<br>Not AI-written.</div>`, at: T("a1", "families can ask"), k: "up", d: .8 },
+    { h: win("answer.png", { x: 700, y: 120, w: 500, h: 430, crop: [.525, .12, .885], rot: "perspective(1800px) rotateY(-7deg) rotateX(2deg)" }), at: .4, k: "inr", d: 1 },
+    { h: `<div class="abs" style="left:80px;top:392px"><span class="pill p" style="font-size:26px;padding:10px 24px">Tap</span></div>`, at: T("a1", "by tap"), k: "pop", o: "20% 50%", d: .6 },
+    { h: `<div class="abs" style="left:190px;top:392px"><span class="pill p" style="font-size:26px;padding:10px 24px">Type</span></div>`, at: T("a1", "by typing"), k: "pop", o: "30% 50%", d: .6 },
+    { h: `<div class="abs" style="left:318px;top:392px"><span class="pill p" style="font-size:26px;padding:10px 24px">Speak</span></div>`, at: T("a1", "or by voice"), k: "pop", o: "40% 50%", d: .6 },
+    { h: `<div class="abs lead" style="left:84px;top:480px;width:520px;font-size:27px">An AI only picks which of <b style="color:#f4f7f5">23 fixed answers</b> fits. The family gets our own words, in Kannada and English.</div>`, at: T("a1", "an a i only"), k: "up", d: .8 }] },
+  { id: "a2", vo: "a2", z: .008, tr: ["fadeblack", .9], els: [
+    { h: `<div class="abs h1" style="left:80px;top:70px;font-size:84px">Private by design.</div>`, at: .4, k: "up", d: .8 },
+    { h: win("consent.png", { x: 730, y: 150, w: 470, h: 430, crop: [.2, .1, .8], rot: "perspective(1800px) rotateY(-7deg) rotateX(2deg)" }), at: .9, k: "inr", d: 1 },
+    ...[["Nothing saved until the family agrees", "nothing is saved", 200], ["Delete everything, any time. Automatic after 90 days.", "delete everything", 290], ["Never asks for Aadhaar numbers or OTPs", "never asks", 380], ["Every action recorded, without names", "every action", 470]].map(([txt, ph, y]) => (
+      { h: `<div class="abs" style="left:80px;top:${y}px;width:620px;display:flex;gap:18px;align-items:center"><span style="flex:none;width:44px;height:44px;border-radius:50%;background:rgba(125,219,161,.16);border:2px solid #7ddba1;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7ddba1" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span style="font-size:31px;line-height:1.25;font-weight:600">${txt}</span></div>`, at: T("a2", ph), k: "up", d: .7 }))] },
   { id: "s10", vo: "s10", z: .004, tr: ["fade", .7], els: [
     { h: `<div class="abs h2" style="left:120px;top:150px;font-size:70px">Land that can be sold.</div>`, at: T("s10", "land that can be sold"), k: "up", d: .8, out: T("s10", "our scenario") - .1 },
     { h: `<div class="abs h2 ac" style="left:120px;top:290px;font-size:70px">Scheme money that reaches<br>the right families.</div>`, at: T("s10", "scheme money"), k: "up", d: .8, out: T("s10", "our scenario") - .1 },
@@ -126,6 +138,16 @@ const SC = [
     { h: `<div class="abs c h1 ac" style="top:158px;font-size:150px;letter-spacing:-.04em">≥ ₹315 crore</div>`, at: T("s10", "our scenario") + .9, k: "pop", o: "50% 30%", d: .9 },
     { h: `<div class="abs c lead" style="top:372px;padding:0 140px;font-size:33px;color:#e5ece8">in stamp duty and registration, if just <b>1%</b> of the 52.55 lakh holdings are sold after clearing, at <b>₹10 lakh</b> each.</div>`, at: T("s10", "if just one percent"), k: "up", d: .8 },
     { h: `<div class="abs c small" style="top:560px;padding:0 120px">Assumptions: 1% sold, ₹10 lakh each, duty and fees about 6%. State receipts were about ₹22,353 crore in 2024-25 (CAG, provisional). A pilot would replace these assumptions.</div>`, at: T("s10", "a scenario, built"), k: "fade", d: .9, sfx: false }] },
+  { id: "a3", vo: "a3", z: .004, tr: ["fadeblack", .9], els: [
+    { h: `<div class="col" style="left:70px;top:104px;width:540px;height:500px"><h3 class="ac">Who pays</h3></div>`, at: T("a3", "free for families") - .2, k: "up", d: .8 },
+    { h: `<div class="abs" style="left:108px;top:196px;width:470px"><div class="h2 gr" style="font-size:54px">Free</div><div class="lead" style="font-size:26px">for families</div></div>`, at: T("a3", "free for families"), k: "up", d: .7 },
+    { h: `<div class="abs" style="left:108px;top:318px;width:470px"><div style="font-size:30px;font-weight:700">Banks, NBFCs, co-ops</div><div class="lead" style="font-size:24px">pay per land report</div></div>`, at: T("a3", "banks and service"), k: "up", d: .7 },
+    { h: `<div class="abs" style="left:108px;top:430px;width:470px"><div style="font-size:30px;font-weight:700">Service centres</div><div class="lead" style="font-size:24px">pay per application · prices not set yet</div></div>`, at: T("a3", "per application"), k: "up", d: .7 },
+    { h: `<div class="col" style="left:660px;top:104px;width:560px;height:500px"><h3 class="gr">What we measured</h3></div>`, at: T("a3", "what we measured"), k: "up", d: .8 },
+    { h: `<div class="abs" style="left:700px;top:196px;width:490px"><div class="h2 ac" style="font-size:62px">82.5%</div><div class="lead" style="font-size:23px">of RTC records found from a clean image (40 real RTCs)</div></div>`, at: T("a3", "eighty-two"), k: "pop", o: "10% 50%", d: .8 },
+    { h: `<div class="abs" style="left:700px;top:330px;width:490px"><div class="h2 ac" style="font-size:62px">96%</div><div class="lead" style="font-size:23px">speech accuracy on phone-quality audio</div></div>`, at: T("a3", "ninety-six"), k: "pop", o: "10% 50%", d: .8 },
+    { h: `<div class="abs" style="left:700px;top:464px;width:490px"><div class="h2 ac" style="font-size:62px">₹3 to 8.5</div><div class="lead" style="font-size:23px">for a full WhatsApp voice case</div></div>`, at: T("a3", "and three to eight"), k: "pop", o: "10% 50%", d: .8 },
+    { h: `<div class="abs c small" style="top:640px">Simulated audio and photos, not yet real villages.</div>`, at: T("a3", "on simulated"), k: "fade", d: .8, sfx: false }] },
   { id: "s11", vo: "s11", z: .004, tr: ["fadeblack", .9], els: [
     { h: `<div class="col" style="left:100px;--dot:#7ddba1"><h3 class="gr">Built and tested</h3><ul class="list"><li>Officer app with consent and read-back gates</li><li>Heir rules, covered by tests</li><li>Live checks of Bhoomi and e-Chawadi</li><li>Papers pack and 23 vetted answers</li><li>Kannada speech in and out</li></ul></div>`, at: .5, k: "up", d: .9 },
     { h: `<div class="col" style="left:660px;--dot:#f3d36a"><h3 style="color:#f3d36a">Next</h3><ul class="list"><li>A pilot with real village officers</li><li>A lawyer's review of the heir rules</li><li>WhatsApp on a live number</li><li>A native speaker to review the Kannada</li></ul></div>`, at: T("s11", "next:"), k: "up", d: .9 }] },
@@ -194,7 +216,7 @@ const cdp = (method, params = {}) => new Promise(r => { pend[++mid] = r; ws.send
 await cdp("Page.enable"); await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1.5, mobile: false });
 await cdp("Page.navigate", { url: "file://" + join(WORK, "stage.html") }); await sleep(2500);
 const N = Math.round(TOTAL * FPS); const tStart = Date.now();
-const frames = TEST ? [0, 40, 100, 130, 190, 300, 420, 560, 640, 700, 760, 900, 1100, 1400, 1700, 2000, 2300, 2500, 2700, 2900, 3100].filter(f => f < N) : [...Array(N).keys()];
+const frames = process.env.FRAMES ? process.env.FRAMES.split(",").map(Number) : TEST ? [0, 40, 100, 130, 190, 300, 420, 560, 640, 700, 760, 900, 1100, 1400, 1700, 2000, 2300, 2500, 2700, 2900, 3100].filter(f => f < N) : [...Array(N).keys()];
 for (const f of frames) {
   await cdp("Runtime.evaluate", { expression: `frame(${(f / FPS).toFixed(4)})` });
   const r = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 92 });

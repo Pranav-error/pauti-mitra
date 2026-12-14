@@ -128,7 +128,7 @@ for k, n in enumerate([72, 76, 79, 84]):
 put(wet, bell(hz(88), 6, .3), imp2 + .6 + 4 * BEAT)
 
 # arps (mallets) with the scene's energy
-arp_g = key([(0, 0), (S["s3"] + 1.5, 0), (S["s4"] - 2.0, .5), (S["s4"] - .01, .0), (S["s4"] + 2.5, .0), (S["s5"], .55), (S["s9"] + 6, .6), (S["s10"] - .01, .0), (S["s11"] + 2, .0), (S["s11"] + 4, .35), (S["s12"] - .01, .45), (S["s12"] + 5, .3), (T - 2.5, 0)])
+arp_g = key([(0, 0), (S["s3"] + 1.5, 0), (S["s4"] - 2.0, .5), (S["s4"] - .01, .0), (S["s4"] + 2.5, .0), (S["s5"], .55), (S["s10"] - 1.0, .6), (S["s10"] - .01, .0), (S["s11"] + 2, .0), (S["s11"] + 4, .35), (S["s12"] - .01, .45), (S["s12"] + 5, .3), (T - 2.5, 0)])
 arp = np.zeros(N); step = BEAT / 2
 pat = [0, 2, 1, 3, 2, 4, 3, 1]
 for (t0, L, notes, root, kind) in plan:
@@ -148,7 +148,7 @@ tk = S["s11"] + 5.0
 while tk < S["s12"] - .3:
     put(kk, kick(.7), tk); tk += BEAT
 dry += kk * kick_g
-hat_g = key([(0, 0), (S["s6"] - .01, 0), (S["s6"], .5), (S["s9"] + 8, .5), (S["s10"] - .3, 0), (T, 0)])
+hat_g = key([(0, 0), (S["s6"] - .01, 0), (S["s6"], .5), (S["s10"] - 1.0, .5), (S["s10"] - .3, 0), (T, 0)])
 hat = np.zeros(N); th = S["s6"] + BEAT / 2
 while th < S["s10"] - .3:
     nz = np.diff(rng.standard_normal(int(.06 * SR) + 1)) * np.exp(-tt(.06) * 70) * .18; put(hat, nz, th); th += BEAT

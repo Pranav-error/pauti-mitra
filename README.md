@@ -6,7 +6,19 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 
 **Live demo:** https://pauti-mitra-demo.onrender.com (log in with `demo` / `demo`; made-up records only; the first visit can take a minute to wake the free server).
 
-**Videos:** [launch film](demo-video/videos/PautiMitra-launch-film.mp4) (1:46) and a [captioned walkthrough](demo-video/videos/PautiMitra-walkthrough-captioned.mp4) (3:06). The WhatsApp scene in the launch film is a simulated preview; WhatsApp is not connected to a live number yet.
+[![Pauti Mitra launch film (2:35), click to play](docs/screenshots/film-poster.jpg)](demo-video/videos/PautiMitra-launch-film.mp4)
+
+**Videos:** [launch film](demo-video/videos/PautiMitra-launch-film.mp4) (2:35, narrated) and a [captioned walkthrough](demo-video/videos/PautiMitra-walkthrough-captioned.mp4) (3:06). The WhatsApp scene in the launch film is a simulated preview; WhatsApp is not connected to a live number yet. Scenarios and numbers in the film are labelled as such; records shown are made up.
+
+**Screenshots** (made-up records):
+
+| Work-list | Heirs, shares worked out by rules | Read-back to the family |
+|---|---|---|
+| ![Work-list](docs/screenshots/worklist.jpg) | ![Heirs](docs/screenshots/heirs.jpg) | ![Read-back](docs/screenshots/readback.jpg) |
+
+| Consent first | Papers pack | Vetted answers, by tap or voice |
+|---|---|---|
+| ![Consent](docs/screenshots/consent.jpg) | ![Pack](docs/screenshots/pack.jpg) | ![Answers](docs/screenshots/answer.jpg) |
 
 *Photos: the welcome panel shows Vidhana Soudha, Bengaluru ([pin](https://in.pinterest.com/pin/1086986060052683692/)); the work-list banner ([pin](https://in.pinterest.com/pin/853221091918612827/)) and case banner ([pin](https://in.pinterest.com/pin/411797959665662888/)) are illustrative farmland photos. All come via Pinterest; photographers and licences are not identified. This is a student demo, and any photo can be removed on request.*
 
