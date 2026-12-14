@@ -105,8 +105,14 @@ await click("#login-btn");
 await until("document.querySelectorAll('.item').length === 3", "3 work-list items");
 await narrow("work-list");
 // a tapped common question answers at once from the vetted list (no Lyzr)
-await until("document.querySelectorAll('#faq button.q').length >= 6", "common questions listed");
-await js("document.querySelector('#faq button.q[data-id=documents]') ? document.querySelector('#faq button.q[data-id=documents]').click() : document.querySelector('#faq details').open = true");
+await until("document.querySelectorAll('#faq button.q').length === 4", "four popular questions listed");
+await type("#ask-q", "married");   // live search: narrows to the matching vetted question
+await until("document.querySelectorAll('#faq button.q').length === 1 && !!document.querySelector('#faq button.q[data-id=married-daughter]')", "search narrows the questions");
+await type("#ask-q", "zzzz");
+await until("document.querySelectorAll('#faq button.q').length === 0 && document.querySelector('#faq').innerText.includes('No vetted question')", "no match message");
+await type("#ask-q", "");
+await until("document.querySelectorAll('#faq button.q').length === 4", "popular questions back");
+await js("document.querySelector('#faq button.q[data-id=documents]').click()");
 await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ') && document.querySelector('#ask-audio')", "instant answer to a tapped question", 8000);
 await js("document.querySelector('#faq').scrollIntoView()");
 await shot("ask");

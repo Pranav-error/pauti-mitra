@@ -54,7 +54,8 @@ async function login() {
     <ul><li><b>Every heir counted</b>, daughters too, shares worked out by tested code</li>
     <li><b>Problems found before the visit</b>: court cases and pending sales</li>
     <li><b>Kannada voice</b>, on the officer's phone or WhatsApp</li></ul>
-    ${cfg.demo ? `<button id="demo-btn" type="button">Try the demo · ಡೆಮೊ ನೋಡಿ</button><p class="muted">Made-up records only. The first load can take a moment.</p>` : ""}</section>
+    ${cfg.demo ? `<button id="demo-btn" type="button">Try the demo · ಡೆಮೊ ನೋಡಿ</button><p class="muted">Made-up records only. The first load can take a moment.</p>` : ""}
+    <p class="credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Paddy_Stubble_Balamuri_Coorg_Feb24_A7C_09417.jpg" target="_blank" rel="noopener">Paddy stubble, Balamuri, Coorg</a> by Tagooty, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener">CC BY-SA 4.0</a></p></section>
     <section><h2>ಲಾಗಿನ್ / Officer log in</h2>
     <div class="row"><label>ಫೋನ್ / Phone<input id="login-phone" autocomplete="username" inputmode="tel"></label>
     <label>ಪಾಸ್‌ವರ್ಡ್ / Password<input id="login-pw" type="password" autocomplete="current-password"></label></div>
@@ -77,16 +78,17 @@ async function worklist() {
   const r = await get(`/api/worklist?${q}`);
   const villages = ME.villages || [...new Set(r.items.map(i => i.village_code))];
   const stages = Object.keys(STAGE_KN);
-  view().innerHTML = `<section><h2>ಕೆಲಸದ ಪಟ್ಟಿ / Work-list</h2>
+  view().innerHTML = `<div class="split"><section><h2>ಕೆಲಸದ ಪಟ್ಟಿ / Work-list</h2>
     <div class="row"><label>ಗ್ರಾಮ / Village<select id="f-vil"><option value="">ಎಲ್ಲ / all</option>${villages.map(v => `<option ${q.get("village") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
     <label>ಹಂತ / Stage<select id="f-stage"><option value="">ಎಲ್ಲ / all</option>${stages.map(s => `<option value="${s}" ${q.get("stage") === s ? "selected" : ""}>${esc(STAGE_KN[s])} · ${s}</option>`).join("")}</select></label></div>
     ${ME.role === "supervisor" ? "" : `<button class="ghost" id="walkin-btn" type="button">+ ಹೊಸ ಕುಟುಂಬ (ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ) / New walk-in case</button>`}
     <div id="items">${r.items.length ? "" : `<p class="muted">ಏನೂ ಇಲ್ಲ / Nothing here</p>`}</div></section>
-    <section><h2>ಪ್ರಕ್ರಿಯೆ ಬಗ್ಗೆ ಕೇಳಿ / Ask about the process <small>ದಾಖಲೆ, ಸಮಯ, ಹಂತಗಳು / documents, time, steps</small></h2>
-    <div id="faq" class="faq" aria-label="Common questions"></div>
-    <div class="row"><label class="wide">ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ / Or ask in your own words<input id="ask-q" maxlength="1000"></label></div>
-    <button id="ask-btn" type="button">ಕೇಳಿ / Ask</button>
-    <button id="mic-btn" type="button" class="ghost" hidden><i class="dot"></i><span>ಮಾತನಾಡಿ ಕೇಳಿ / Speak your question</span></button><div class="out" id="o-ask"></div></section>`;
+    <section id="s-ask"><h2>ಪ್ರಕ್ರಿಯೆ ಬಗ್ಗೆ ಕೇಳಿ / Questions about the process</h2>
+    <label class="wide">ಹುಡುಕಿ ಅಥವಾ ಕೇಳಿ / Search or ask<input id="ask-q" maxlength="1000" autocomplete="off" placeholder="e.g. documents, how long, daughter"></label>
+    <div id="faq" class="faq" aria-live="polite"></div>
+    <div class="actions"><button id="ask-btn" type="button">ನನ್ನ ಮಾತುಗಳಲ್ಲಿ ಕೇಳಿ / Ask in my own words</button>
+    <button id="mic-btn" type="button" class="ghost" hidden><i class="dot"></i><span>ಮಾತನಾಡಿ ಕೇಳಿ / Speak your question</span></button></div>
+    <div class="out" id="o-ask"></div></section></div>`;
   for (const it of r.items) {
     const b = document.createElement("button");
     b.type = "button";
@@ -106,15 +108,27 @@ async function worklist() {
       (r.id ? `<p class="muted">ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ / Answering: <b>${esc(r.question_kn)}</b></p>` : "") +
       `<p class="say">${esc(r.say_kn)}</p>` +
       (r.audio_url ? `<audio id="ask-audio" controls preload="none" src="${esc(r.audio_url)}"></audio>` : "") +
-      (r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : `<p class="muted">No vetted answer matches this question. Tap one of the common questions above, or ask at the Nadakacheri.</p>`));
+      (r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : `<p class="muted">This tool answers questions about the inheritance process: documents, how long it takes, who is an heir, where to apply. Try one of the popular questions above, or ask at the Nadakacheri.</p>`));
   };
-  const FIRST = ["documents", "how-long", "what-is-pouthi", "married-daughter", "where-to-apply", "owner-not-on-rtc"];   // what a first-time visitor asks first
+  const FIRST = ["documents", "how-long", "what-is-pouthi", "married-daughter"];   // what a first-time visitor asks first
+  let faqList = [];
+  const rowBtn = f => `<button type="button" class="q" data-id="${esc(f.id)}">${esc(f.q_en)}<small>${esc(f.q_kn)}</small></button>`;
+  const renderFaq = () => {
+    const words = $("ask-q").value.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      $("faq").innerHTML = `<p class="muted">Popular questions. Tap one for an instant answer.</p><div class="qs">${FIRST.map(id => faqList.find(f => f.id === id)).filter(Boolean).map(rowBtn).join("")}</div>`;
+      return;
+    }
+    const hits = faqList.filter(f => words.every(w => (f.q_en + " " + f.q_kn + " " + f.id).toLowerCase().includes(w))).slice(0, 5);
+    $("faq").innerHTML = hits.length
+      ? `<p class="muted">${hits.length} matching vetted question${hits.length > 1 ? "s" : ""}. Tap for an instant answer.</p><div class="qs">${hits.map(rowBtn).join("")}</div>`
+      : `<p class="muted">No vetted question matches those words. Press "Ask in my own words" to try, or ask at the Nadakacheri.</p>`;
+  };
   get("/api/faq").then(list => {
     if (!Array.isArray(list)) return;
-    list = [...FIRST.map(id => list.find(f => f.id === id)).filter(Boolean), ...list.filter(f => !FIRST.includes(f.id))];
-    const chipBtn = f => `<button type="button" class="q" data-id="${esc(f.id)}">${esc(f.q_en)}<small>${esc(f.q_kn)}</small></button>`;
-    $("faq").innerHTML = `<p class="muted">Tap a common question for an instant answer</p><div class="qs">${list.slice(0, 6).map(chipBtn).join("")}</div>` +
-      (list.length > 6 ? `<details><summary>More questions (${list.length - 6})</summary><div class="qs">${list.slice(6).map(chipBtn).join("")}</div></details>` : "");
+    faqList = list;
+    renderFaq();
+    $("ask-q").oninput = renderFaq;
     $("faq").onclick = async e => {
       const b = e.target.closest("button.q");
       if (!b) return;
@@ -277,6 +291,20 @@ async function caseView(cid) {
     <button class="ghost" id="forget-btn" type="button">ಎಲ್ಲ ಅಳಿಸಿ / Delete all</button>
     <div class="out" id="o-papers">${n >= 6 ? `<p>✓ <a id="pack-link" href="/api/cases/${esc(c.id)}/pack" target="_blank" rel="noopener">ಪ್ಯಾಕ್ ತೆರೆಯಿರಿ / Open pack (PDF)</a></p>` : ""}</div>
   </section>`;
+
+  // task-list view: the step to do next and the step just finished stay open; older steps fold up, later ones wait
+  ["s-consent", "s-family", "s-land", "s-check", "s-confirm", "s-papers"].forEach((id, i) => {
+    const sec = $(id), h = sec.querySelector("h2");
+    const state = n > i ? "done" : n === i ? "now" : "wait";
+    sec.classList.add("task", state);
+    if (i < n - 1) sec.classList.add("folded");
+    if (i > n) sec.classList.add("folded");
+    const t = document.createElement("span");
+    t.className = "status-tag " + state;
+    t.textContent = state === "done" ? "Done" : state === "now" ? "Next" : "Not yet";
+    sec.prepend(t);
+    if (state === "done") h.onclick = () => sec.classList.toggle("folded");
+  });
 
   // fill the forms with what the server has
   $("d-name").value = d.name || "";

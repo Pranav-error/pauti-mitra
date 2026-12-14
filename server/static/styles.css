@@ -153,10 +153,37 @@ audio { width:100%; margin:8px 0; }
 @media (prefers-reduced-motion:reduce) { .spin, #mic-btn.recording .dot { animation:none; } }
 
 /* common questions */
-.faq { margin-bottom:12px; }
+.faq { margin:12px 0 4px; min-height:40px; }
 .qs { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; }
 button.q { margin:0; flex:1 1 240px; min-height:0; padding:10px 14px; text-align:left; font-weight:500; font-size:14.5px; line-height:1.4; background:#fff; color:var(--ink); border:1px solid var(--line-strong); border-radius:10px; }
 button.q:hover { background:var(--accent-soft); border-color:var(--accent); }
 button.q small { display:block; font-weight:400; font-size:12px; color:var(--muted); }
 .faq details { margin-top:6px; }
 .faq summary { cursor:pointer; color:var(--accent); font-size:14px; padding:6px 0; }
+
+/* work-list + questions side by side on wide screens */
+@media (min-width:1000px) {
+  main:has(.split) { max-width:1120px; }
+  .split { display:grid; grid-template-columns:1.15fr 1fr; gap:0 18px; align-items:start; }
+  #s-ask { position:sticky; top:84px; }
+}
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.actions button { margin:0; }
+
+/* case steps as a task list */
+section.task { position:relative; }
+.status-tag { position:absolute; top:18px; right:18px; padding:2px 10px; border-radius:999px; font-size:12.5px; font-weight:600; background:#eceff1; color:#3d4a53; }
+.status-tag.done { background:#e2f2e9; color:var(--ok); }
+.status-tag.now { background:var(--accent-soft); color:var(--accent-dark); }
+section.task h2 { padding-right:84px; }
+section.task.done h2 { cursor:pointer; }
+section.task.folded > :not(h2):not(.status-tag) { display:none; }
+section.task.folded h2 { margin:0; }
+section.task.folded .en { display:none; }
+section.task.wait { background:#fafbf9; box-shadow:none; opacity:.7; }
+section.task.now { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft), var(--shadow); }
+
+/* welcome panel photo: Coorg paddy stubble with a new shoot (credit shown on the page) */
+.hero { background:linear-gradient(180deg, rgba(15,22,19,.78), rgba(15,22,19,.92)), url(/static/img/hero.jpg) center 35%/cover #17201c; }
+.credit { margin:14px 0 0; font-size:11.5px; color:#9aa7a0; }
+.credit a { color:#b9c6be; }
