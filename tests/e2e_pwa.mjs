@@ -111,6 +111,7 @@ await type("#login-pw", "demo");
 await click("#login-btn");
 await until("document.querySelectorAll('.item').length === 3", "3 work-list items");
 await narrow("work-list");
+if (!(await js("!!document.querySelector('.band.list') && getComputedStyle(document.querySelector('.band.list')).backgroundImage.includes('banner-list.jpg')"))) fail("work-list photo band missing");
 // a tapped common question answers at once from the vetted list (no Lyzr)
 await until("document.querySelectorAll('#faq button.q').length === 4", "four popular questions listed");
 await type("#ask-q", "married");   // live search: narrows to the matching vetted question
@@ -160,6 +161,7 @@ await js("document.querySelector('#kids').innerHTML = ''; document.querySelector
 await type("#kids .p-name", "ರವಿ");
 await type("#l-vil", ""); await type("#l-sur", ""); await type("#l-his", "");
 await narrow("case page");
+if (!(await js("!!document.querySelector('.band.case')"))) fail("case photo band missing");
 await js("document.querySelector('#s-family').scrollIntoView()");
 await shot("2-family");
 await click("#family-btn");

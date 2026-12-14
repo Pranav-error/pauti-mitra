@@ -91,7 +91,9 @@ async function worklist() {
   const r = await get(`/api/worklist?${q}`);
   const villages = ME.villages || [...new Set(r.items.map(i => i.village_code))];
   const stages = Object.keys(STAGE_KN);
-  view().innerHTML = `<div class="split"><section><h2>ಕೆಲಸದ ಪಟ್ಟಿ / Work-list</h2>
+  view().innerHTML = `<div class="band list"><div><b>ನಮಸ್ಕಾರ · Welcome${ME.name ? ", " + esc(ME.name) : ""}</b><span>Families to visit, and answers to common questions</span></div>
+      <a class="photo-credit" href="https://in.pinterest.com/pin/853221091918612827/" target="_blank" rel="noopener">Illustrative photo · via Pinterest</a></div>
+    <div class="split"><section><h2>ಕೆಲಸದ ಪಟ್ಟಿ / Work-list</h2>
     <div class="row"><label>ಗ್ರಾಮ / Village<select id="f-vil"><option value="">ಎಲ್ಲ / all</option>${villages.map(v => `<option ${q.get("village") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
     <label>ಹಂತ / Stage<select id="f-stage"><option value="">ಎಲ್ಲ / all</option>${stages.map(s => `<option value="${s}" ${q.get("stage") === s ? "selected" : ""}>${esc(STAGE_KN[s])} · ${esc(STAGE_EN[s])}</option>`).join("")}</select></label></div>
     ${ME.role === "supervisor" ? "" : `<button class="ghost" id="walkin-btn" type="button">+ ಹೊಸ ಕುಟುಂಬ (ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ) / New walk-in case</button>`}
@@ -242,6 +244,8 @@ async function caseView(cid) {
   const n = AFTER[c.stage] ?? 0, d = c.deceased || {}, L = c.land || {};
   const lock = step => (n >= step ? "" : "locked");
   view().innerHTML = `
+  <div class="band case"><div><b>ಪ್ರಕರಣ · Case ${esc(c.id)}</b><span>Six short steps, one at a time</span></div>
+    <a class="photo-credit" href="https://in.pinterest.com/pin/411797959665662888/" target="_blank" rel="noopener">Illustrative photo · via Pinterest</a></div>
   <p class="crumbs"><a href="#/worklist">← ಪಟ್ಟಿ / Work-list</a> <span>ಪ್ರಕರಣ / Case ${esc(c.id)}</span> ${chip(c.stage)} <a href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></p>
   <ol class="steps" aria-label="Progress">${["Consent", "Family", "Land", "Check", "Read back", "Papers"].map((t, i) => `<li class="${n > i ? "done" : n === i ? "now" : ""}">${t}</li>`).join("")}</ol>
   ${c.review_reason ? `<p class="err card">ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲಿಸಬೇಕು / Revenue office must review: ${esc(c.review_reason)}</p>` : ""}

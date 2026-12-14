@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pauti Mitra">
+  <!-- icon: Lucide "land-plot", ISC licence, https://lucide.dev -->
   <rect width="64" height="64" rx="14" fill="#1f5f8b"/>
-  <path d="M10 49 L19 31 H53 L44 49 Z" fill="#fff"/>
-  <path d="M30.3 31 L21.3 49 M41.7 31 L32.7 49" stroke="#1f5f8b" stroke-width="2" stroke-linecap="round"/>
-  <path d="M36 31 V23" stroke="#7ddba1" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M36 24 C36 17 41 14.5 46 14.5 C46 20.5 41.5 24 36 24 Z" fill="#7ddba1"/>
-  <path d="M36 27 C36 22 32 19.5 27 19.5 C27 24.5 30.5 27 36 27 Z" fill="#b6efcb"/>
+  <g transform="translate(9 9) scale(2.0)" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 8 6-3-6-3v10" />
+  <path d="m8 11.99-5.5 3.14a1 1 0 0 0 0 1.74l8.5 4.86a2 2 0 0 0 2 0l8.5-4.86a1 1 0 0 0 0-1.74L16 12" />
+  <path d="m6.49 12.85 11.02 6.3" />
+  <path d="M17.51 12.85 6.5 19.15" /></g>
 </svg>

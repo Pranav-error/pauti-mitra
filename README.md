@@ -6,7 +6,9 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 
 **Live demo:** https://pauti-mitra-demo.onrender.com (log in with `demo` / `demo`; made-up records only; the first visit can take a minute to wake the free server).
 
-*Welcome-panel photo: Vidhana Soudha, Bengaluru, [via Pinterest](https://in.pinterest.com/pin/1086986060052683692/); photographer and licence not identified. It is a student demo and the photo can be removed on request.*
+*Photos: the welcome panel shows Vidhana Soudha, Bengaluru ([pin](https://in.pinterest.com/pin/1086986060052683692/)); the work-list banner ([pin](https://in.pinterest.com/pin/853221091918612827/)) and case banner ([pin](https://in.pinterest.com/pin/411797959665662888/)) are illustrative farmland photos. All come via Pinterest; photographers and licences are not identified. This is a student demo, and any photo can be removed on request.*
+
+*Logo icon: "land-plot" from [Lucide](https://lucide.dev), ISC licence.*
 
 ---
 
