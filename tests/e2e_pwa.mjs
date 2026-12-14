@@ -96,6 +96,13 @@ await sleep(600);
 if (await js("!!document.querySelector('#tour')")) fail("tour came back after Skip");
 await click("#guide-btn");
 await until("!!document.querySelector('#tour-card')", "tour from the Guide button");
+// walk the whole list tour (all flags were set by the earlier Skip): "Open a family" must open a not-started family and the case tour must carry on
+for (let k = 0; k < 3; k++) { await click("#tour-next"); await sleep(250); }
+if (!(await js("document.querySelector('#tour-next').textContent === 'Open a family'"))) fail("last list-tour step is not 'Open a family'");
+await click("#tour-next");
+await until("location.hash.startsWith('#/case/') && !!document.querySelector('#tour-card') && document.querySelector('#tour-t').textContent.includes('Consent')", "case tour continues after Open a family");
+await sleep(400);
+if (!(await visible("#s-family"))) fail("tour step target is hidden");
 await click("#tour-skip");
 await js("localStorage.setItem('pm-notour', '1')");
 // the bare link opens the welcome page even when logged in, with a way to carry on
@@ -161,10 +168,10 @@ await js("document.querySelector('#kids').innerHTML = ''; document.querySelector
 await type("#kids .p-name", "ರವಿ");
 await type("#l-vil", ""); await type("#l-sur", ""); await type("#l-his", "");
 await narrow("case page");
-// the photo banner must line up with the content below it (it once sat narrower and to the left)
-if (!(await js("(() => { const b = document.querySelector('.band.case').getBoundingClientRect(), s = document.querySelector('#s-consent').getBoundingClientRect(); return Math.abs(b.left - s.left) < 2 && Math.abs(b.right - s.right) < 2; })()"))) fail("case banner is not aligned with the sections");
+// the case summary header lines up with the steps below it and names the next step
+if (!(await js("(() => { const b = document.querySelector('.casehead').getBoundingClientRect(), s = document.querySelector('#s-consent').getBoundingClientRect(); return Math.abs(b.left - s.left) < 2 && Math.abs(b.right - s.right) < 2; })()"))) fail("case summary is not aligned with the sections");
+if (!(await js("document.querySelector('.nextup b').innerText.includes('Enter the family')"))) fail("case summary does not name the next step");
 if (!(await js("document.querySelector('#guide-btn').innerText.toLowerCase().includes('tour')"))) fail("tour button is not labelled as a tour");
-if (!(await js("!!document.querySelector('.band.case')"))) fail("case photo band missing");
 await js("document.querySelector('#s-family').scrollIntoView()");
 await shot("2-family");
 await click("#family-btn");
@@ -196,6 +203,11 @@ if (!(await visible(".packready")) || !(await js("document.querySelector('.packr
 if (!(await js("document.querySelector('#pack-download').hasAttribute('download') && document.querySelector('#pack-download').getAttribute('download').endsWith('.pdf')"))) fail("no Download PDF button");
 await js("document.querySelector('.packready').scrollIntoView({block: 'center'})");
 await shot("7-pack");
+// finished steps say what was decided, even when folded (reload the case: earlier steps fold, their summary lines stay visible)
+await js(`location.reload()`);
+await until("!!document.querySelector('#s-family .sum')", "summary lines on finished steps");
+if (!(await visible("#s-family .sum"))) fail("a folded finished step hides its summary line");
+if (!(await js("document.querySelector('#s-family .sum').innerText.includes('child')"))) fail("family summary does not describe the family");
 const head = await js(`fetch(document.querySelector('#pack-link').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b).slice(0, 4)))`);
 if (head !== "%PDF") fail(`pack is not a PDF: ${head}`);
 await click("#visit-btn");

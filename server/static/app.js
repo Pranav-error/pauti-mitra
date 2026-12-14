@@ -107,7 +107,7 @@ async function worklist() {
   for (const it of r.items) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "item";
+    b.className = "item" + (it.stage ? "" : " fresh");
     b.innerHTML = `<b>${esc(it.owner_name || "—")}</b>${esc(it.village_code)} · ಸರ್ವೆ ${esc(it.survey)}${it.hissa ? "/" + esc(it.hissa) : ""}
       · <span class="muted">${esc(it.source)}</span><br>${chip(it.stage)}${it.note ? `<span class="note">${esc(it.note)}</span>` : ""}`;
     b.onclick = async () => {
@@ -239,6 +239,8 @@ const AFTER = {new: 0, consented: 1, family_recorded: 2, land_found: 3, land_unc
   visit_done: 7, in_progress: 7, other_transfer: 7, done: 7};
 
 // the made papers: a clear card with Open and Download, so nobody has to guess whether anything happened
+const NEXT_STEP = ["Get the family's consent", "Enter the family, every child", "Find the land on Bhoomi", "Check blockers and work out the heirs",
+  "Read the result back to the family", "Make the papers pack", "Visit the family, then mark the visit done", "Case complete. Track the transfer if needed"];
 function packCard(cid) {
   const url = `/api/cases/${esc(cid)}/pack`;
   return `<div class="packready" role="status"><span class="tick" aria-hidden="true"></span>
@@ -255,8 +257,13 @@ async function caseView(cid) {
   const n = AFTER[c.stage] ?? 0, d = c.deceased || {}, L = c.land || {};
   const lock = step => (n >= step ? "" : "locked");
   view().innerHTML = `
-  <div class="band case"><div><b>ಪ್ರಕರಣ · Case ${esc(c.id)}</b><span>Six short steps, one at a time</span></div>
-    <a class="photo-credit" href="https://in.pinterest.com/pin/411797959665662888/" target="_blank" rel="noopener">Illustrative photo · via Pinterest</a></div>
+  <div class="casehead">
+    <div class="who"><b>${esc(d.name || "New case")}</b>${d.date_of_death ? `<span>died ${esc(d.date_of_death)}</span>` : ""}</div>
+    <div class="facts">${[L.village ? `Land: ${esc(L.village)}, survey ${esc(L.survey)}${L.hissa ? "/" + esc(L.hissa) : ""}` : "",
+      c.children.length ? `${c.children.length} child${c.children.length > 1 ? "ren" : ""}${c.spouse ? " and a spouse" : ""}` : ""].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
+    <div class="nextup"><div><small>Next step</small><b>${esc(NEXT_STEP[Math.min(n, 7)])}</b></div>
+      ${n < 7 ? `<button id="goto-step" type="button">Go to this step</button>` : ""}</div>
+  </div>
   <p class="crumbs"><a href="#/worklist">← ಪಟ್ಟಿ / Work-list</a> <span>ಪ್ರಕರಣ / Case ${esc(c.id)}</span> ${chip(c.stage)} <a href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></p>
   <ol class="steps" aria-label="Progress">${["Consent", "Family", "Land", "Check", "Read back", "Papers"].map((t, i) => `<li class="${n > i ? "done" : n === i ? "now" : ""}">${t}</li>`).join("")}</ol>
   ${c.review_reason ? `<p class="err card">ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲಿಸಬೇಕು / Revenue office must review: ${esc(c.review_reason)}</p>` : ""}
@@ -338,6 +345,14 @@ async function caseView(cid) {
     });
   };
   setSteps(n);
+  const bl = c.blockers || [], clear = bl.filter(x => x.status === "green").length;
+  const SUM = {"s-consent": "The family agreed to the use of their details.",
+    "s-family": `${d.name || "Deceased"}${c.spouse ? ", spouse " + c.spouse : ""}; ${c.children.length} child${c.children.length === 1 ? "" : "ren"} listed.`,
+    "s-land": L.village ? `${L.village}, survey ${L.survey}${L.hissa ? "/" + L.hissa : ""}.` : "",
+    "s-check": bl.length ? `${clear} of ${bl.length} checks clear. Heirs and shares were worked out. Open to see them.` : "Heirs and shares were worked out.",
+    "s-confirm": "The family heard the result and said yes.", "s-papers": n >= 6 ? "The papers pack is made." : ""};
+  Object.entries(SUM).forEach(([id, t]) => { const sec = $(id); if (t && sec.classList.contains("done")) sec.querySelector("h2").insertAdjacentHTML("afterend", `<p class="sum">${esc(t)}</p>`); });
+  if ($("goto-step")) $("goto-step").onclick = () => { const t = document.querySelector("section.task.now"); if (t) { t.scrollIntoView({block: "start", behavior: "smooth"}); t.classList.remove("folded"); } };
 
   // fill the forms with what the server has
   $("d-name").value = d.name || "";
@@ -512,11 +527,11 @@ const TOUR = {
     {t: "Welcome to Pauti Mitra", b: "A village officer's tool that prepares a family's inheritance papers before the visit. This short tour shows what each part does. Every record here is made up."},
     {el: () => $("items"), t: "ಕೆಲಸದ ಪಟ್ಟಿ · Work-list", b: "Families to visit, taken from the government's list of land records that still show a dead owner. Each row shows how far its case has got."},
     {el: () => $("ask-q") && $("ask-q").closest("section"), t: "Ask about the process", b: "Type or speak a question. It returns one of 23 vetted answers, never generated text. An answer can take around 30 seconds."},
-    {el: () => document.querySelector("#items .item"), t: "Open a family", b: "Next opens the first family so you can walk through a case.", last: "Open a family"},
+    {el: () => document.querySelector("#items .item.fresh") || document.querySelector("#items .item"), t: "Open a family", b: "Next opens a family that has not been started, and the tour carries on inside the case.", last: "Open a family"},
   ],
   case: [
     {el: sec("s-consent"), t: "1. Consent", b: "Nothing is saved until the family agrees."},
-    {el: sec("s-family"), t: "2. Family", b: "Every child, married daughters too, so no heir is left out."},
+    {el: sec("s-family"), t: "2. Family", b: "Every child, married daughters too, so no heir is left out. In this demo, 'Fill an example family' fills it in for you."},
     {el: sec("s-land"), t: "3. Land", b: "Finds the survey number on Bhoomi. In this demo the record is made up."},
     {el: sec("s-check"), t: "4. Blockers and heirs", b: "Live checks for court cases and pending sales, then each heir's exact share. Rules written as tested code, not guessed by AI."},
     {el: sec("s-confirm"), t: "5. Read back", b: "The officer reads the result aloud and the family says yes before any papers are made."},
@@ -524,7 +539,7 @@ const TOUR = {
   ],
 };
 const tkey = k => `pm-tour:v1:${(ME && (ME.phone || ME.id)) || "u"}:${k}`;
-let tourEnd = null;
+let tourEnd = null, chainTour = false;
 function endTour(markAll) {
   if (tourEnd) { tourEnd(markAll); tourEnd = null; }
 }
@@ -566,7 +581,9 @@ function startTour(kind) {
     place();
     $("tour-next").focus({preventScroll: true});
   };
+  if (kind === "case") view().classList.add("tour-open");
   const finish = markAll => {
+    view().classList.remove("tour-open");
     removeEventListener("resize", place); removeEventListener("keydown", keys, true);
     ov.remove();
     localStorage.setItem(tkey(kind), "1");
@@ -587,9 +604,9 @@ function startTour(kind) {
   $("tour-skip").onclick = () => endTour(true);
   $("tour-next").onclick = () => {
     if (i < steps.length - 1) { i++; render(); return; }
-    const last = steps[i], open = last.last && document.querySelector("#items .item");
+    const last = steps[i], open = last.last && (document.querySelector("#items .item.fresh") || document.querySelector("#items .item"));
     endTour(false);
-    if (open) open.click();
+    if (open) { chainTour = true; open.click(); }
   };
   render();
 }
@@ -613,7 +630,8 @@ async function route() {
   if (m) await (m[2] ? history(m[1]) : caseView(m[1]));
   else if (h.startsWith("#/dashboard")) await dashboard();
   else await worklist();
-  if (kind) maybeTour(kind);
+  if (kind === "case" && chainTour) { chainTour = false; startTour("case"); }   // the list tour led here: keep going, even if the case tour was skipped before
+  else if (kind) maybeTour(kind);
 }
 $("guide-btn").onclick = () => {
   const h = location.hash;
