@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>WhatsApp preview (simulated)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;width:1280px;height:720px;background:#f3f4f1;font-family:-apple-system,"Helvetica Neue",Arial,"Noto Sans Kannada","Kannada Sangam MN",sans-serif;color:#17201c;display:flex;align-items:center;gap:56px;padding:0 90px}
+.side{flex:1;max-width:520px}
+.side .tag{display:inline-block;background:#f3d36a;color:#4a3a05;font-weight:700;font-size:13px;letter-spacing:.07em;text-transform:uppercase;border-radius:5px;padding:3px 10px}
+.side h1{font-size:40px;line-height:1.15;margin:16px 0 14px}
+.side p{font-size:20px;line-height:1.5;color:#34423b;margin:0 0 12px}
+.gloss{margin-top:18px;background:#fff;border:1px solid #dde2dd;border-radius:14px;padding:16px 20px;min-height:110px;font-size:19px;line-height:1.5}
+.gloss small{display:block;color:#58635d;font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.phone{width:392px;height:664px;border-radius:44px;background:#17201c;padding:12px;box-shadow:0 30px 60px -24px rgba(0,0,0,.45);flex:none}
+.screen{width:100%;height:100%;border-radius:34px;overflow:hidden;background:#efeae2;display:flex;flex-direction:column;position:relative}
+.bar{background:#1f5f4b;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.avatar{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.avatar img{width:30px;height:30px;border-radius:8px}
+.bar b{display:block;font-size:16px}.bar span{font-size:12px;opacity:.85}
+.chat{flex:1;padding:12px 12px 8px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden}
+.b{max-width:84%;padding:8px 10px 6px;border-radius:10px;font-size:14.5px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.12);word-break:break-word}
+.b.bot{background:#fff;align-self:flex-start;border-top-left-radius:2px}
+.b.you{background:#d9fdd3;align-self:flex-end;border-top-right-radius:2px}
+.b .t{display:block;text-align:right;font-size:11px;color:#667781;margin-top:2px}
+.voice{display:flex;align-items:center;gap:8px;min-width:200px}
+.play{width:30px;height:30px;border-radius:50%;background:#1f5f4b;display:grid;place-items:center;flex:none}
+.play:after{content:"";border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+.wave{display:flex;align-items:center;gap:2px;flex:1;height:26px}.wave i{display:block;width:3px;background:#8aa59a;border-radius:2px}
+.dur{font-size:12px;color:#667781}
+.heard{display:block;margin-top:5px;padding-top:5px;border-top:1px solid rgba(0,0,0,.08);font-size:13.5px}
+.heard em{display:block;font-style:normal;font-size:10.5px;color:#667781;text-transform:uppercase;letter-spacing:.06em}
+.reply-voice{display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:6px;border-top:1px solid rgba(0,0,0,.08)}
+.doc{display:flex;gap:10px;align-items:center;margin-top:8px;padding:8px;border-radius:8px;background:#f0f2f5}
+.doc img{width:54px;border:1px solid #d0d5da;border-radius:3px}.doc b{font-size:13px;display:block}.doc span{font-size:11.5px;color:#667781}
+.input{background:#f0f2f5;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.input div{flex:1;background:#fff;border-radius:20px;padding:9px 14px;font-size:14px;color:#8696a0}
+.mic{width:38px;height:38px;border-radius:50%;background:#1f5f4b;display:grid;place-items:center}
+.mic:after{content:"";width:10px;height:16px;border-radius:5px;background:#fff}
+.stamp{position:absolute;top:70px;right:-6px;transform:rotate(8deg);background:#f3d36a;color:#4a3a05;font-weight:800;font-size:11px;letter-spacing:.08em;padding:4px 10px;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+</style></head><body>
+<div class="side"><span class="tag">Preview · simulated</span><h1>How it will look on WhatsApp</h1>
+<p>Not connected to a live number yet. These are the real replies from an agent run in demo mode, replayed in a chat.</p>
+<div class="gloss"><small>English gloss</small><div id="gl"></div></div></div>
+<div class="phone"><div class="screen"><div class="bar"><div class="avatar"><img src="../server/static/img/logo.svg" alt=""></div><div><b>ಪೌತಿ ಮಿತ್ರ · Pauti Mitra</b><span>demo preview</span></div></div>
+<div class="chat" id="chat"></div><div class="input"><div>Message</div><span class="mic"></span></div><span class="stamp">SIMULATED</span></div></div>
+<script>
+const M=[{"who": "you", "kind": "voice", "kn": "ನಮಸ್ಕಾರ, ನನ್ನ ತಂದೆ ತೀರಿಕೊಂಡರು. ಅವರ ಹೆಸರಿನಲ್ಲಿ ಜಮೀನು ಇದೆ.", "en": "Hello, my father has passed away. There is land in his name."}, {"who": "bot", "kind": "text", "kn": "ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರು ಮತ್ತು ಜಮೀನು ವಿವರಗಳನ್ನು ಕೇವಲ ಕಾಗದಗಳನ್ನು ತಯಾರಿಸಲು ಉಳಿಸುತ್ತೇನೆ, ಬೇರೆ ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳುವುದಿಲ್ಲ, ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಅಳಿಸಲು ಕೇಳಬಹುದು. ಇದು ನಿಮಗೆ ಸರಿನಾ?", "en": "We save your family's names and land details only to prepare the papers, share them with no one, and you can ask us to delete them any time. Is that OK?"}, {"who": "you", "kind": "voice", "kn": "ಹೌದು, ಪರವಾಗಿಲ್ಲ.", "en": "Yes, that's fine."}, {"who": "bot", "kind": "text", "kn": "ನಿಮ್ಮ ತಂದೆಯ ಹೆಸರೇನು, ಅವರು ಯಾವಾಗ ತೀರಿಕೊಂಡರು, ಮತ್ತು ನಿಮ್ಮ ಧರ್ಮ ಯಾವುದು?", "en": "What was your father's name, when did he pass away, and what is your religion?"}, {"who": "you", "kind": "voice", "kn": "ಅವರ ಹೆಸರು ರಾಮಪ್ಪ. ಮಾರ್ಚ್ 2024 ರಲ್ಲಿ ತೀರಿಕೊಂಡರು. ನಾವು ಹಿಂದೂಗಳು.", "en": "His name is Ramappa. He passed away in March 2024. We are Hindu."}, {"who": "bot", "kind": "text", "kn": "ರಾಮಪ್ಪನವರಿಗೆ ಮಕ್ಕಳಾರು? ಹೆಣ್ಣುಮಕ್ಕಳ ಬಗ್ಗೆಯೂ ಹೇಳಿ. ಯಾರು ಬದುಕಿದ್ದಾರೆ, ಯಾರು ತೀರಿಕೊಂಡಿದ್ದಾರೆ?", "en": "Who are Ramappa's children? Tell us about the daughters too. Who is alive and who has passed away?"}, {"who": "you", "kind": "voice", "kn": "ನಾವು ಮೂರು ಜನ ಮಕ್ಕಳು: ನಾನು ರವಿ, ತಂಗಿ ಕಾವ್ಯ (ಮದುವೆ ಆಗಿದೆ), ಅಣ್ಣ ಮೋಹನ 2020 ರಲ್ಲಿ ತೀರಿಕೊಂಡರು.", "en": "We are three children: me, Ravi; my younger sister Kavya (married); my elder brother Mohana died in 2020."}, {"who": "you", "kind": "voice", "kn": "ಜಮೀನು ದೊಡ್ಡಮಸ್ಕಲ್ ಗ್ರಾಮ, ಸರ್ವೆ ನಂಬರ್ 16, ಹಿಸ್ಸಾ 1.", "en": "The land is in Doddamaskal village, survey number 16, hissa 1."}, {"who": "bot", "kind": "text", "kn": "ಕಂದಾಯ ನ್ಯಾಯಾಲಯದಲ್ಲಿ ಯಾವುದೇ ಪ್ರಕರಣ ಇಲ್ಲ, ಸಮಸ್ಯೆ ಇಲ್ಲ.\n\nಕಾನೂನು ಪ್ರಕಾರ ವಾರಸುದಾರರು: ಲಕ್ಷ್ಮಮ್ಮ (ಪತ್ನಿ): 1/4 ಭಾಗ, ರವಿ (ಮಗ): 1/4 ಭಾಗ, ಕಾವ್ಯ (ಮಗಳು): 1/4 ಭಾಗ, ಶಾಂತ (ಮೃತ ಮಗನ ಪತ್ನಿ): 1/12 ಭಾಗ, ಅರುಣ್ (ಮೃತ ಮಗನ ಮಗ): 1/12 ಭಾಗ, ದಿವ್ಯ (ಮೃತ ಮಗನ ಮಗಳು): 1/12 ಭಾಗ. ಎಲ್ಲರ ಹೆಸರೂ ಮೊದಲು ಆರ್‌ಟಿಸಿಗೆ ಜಂಟಿಯಾಗಿ ಸೇರುತ್ತದೆ.\n\nಜಂಟಿಯಾಗಿ ಆರ್‌ಟಿಸಿಗೆ ಸೇರಿಸುವ ಮೊದಲು ಕಾಗದಗಳನ್ನು ತಯಾರಿಸಲು ಮುಂದುವರಿಯೋಣವೇ?", "en": "No case in the revenue court, no problem. Legal heirs: Lakshmamma (widow) 1/4, Ravi (son) 1/4, Kavya (daughter) 1/4, Shanta (dead son's wife) 1/12, Arun (dead son's son) 1/12, Divya (dead son's daughter) 1/12. All names go on the RTC jointly. Shall we go ahead and make the papers?"}, {"who": "you", "kind": "voice", "kn": "ಹೌದು, ಎಲ್ಲಾ ಸರಿ ಇದೆ.", "en": "Yes, all correct."}, {"who": "bot", "kind": "doc", "kn": "ಕಾಗದಗಳ ಪ್ಯಾಕ್ ತಯಾರಾಗಿದೆ. ಇದರಲ್ಲಿ ವಾರಸುದಾರರ ಪಟ್ಟಿ, ಕುಟುಂಬದ ವೃಕ್ಷದ ಚಿತ್ರ, ಅಫಿಡವಿಟ್ ಕರಡು, ಪರಿಶೀಲನಾ ಪಟ್ಟಿ ಮತ್ತು ಒಟಿಪಿ ದಿನದ ಪಟ್ಟಿ ಇದೆ. ಪಿಡಿಎಫ್ ಸಿದ್ಧವಾಗಿದೆ. ಬೇರೆ ಏನಾದರೂ ಸಹಾಯ ಬೇಕಿದ್ದರೆ ತಿಳಿಸಿ.", "en": "The papers pack is ready: heirs list, family tree drawing, affidavit draft, checklist and OTP-day list. The PDF is ready."}];
+const n=Number(new URLSearchParams(location.search).get('n')||0);
+const bars=()=>Array.from({length:22},(_,i)=>'<i style="height:'+(6+((i*7)%17))+'px"></i>').join('');
+const clock=i=>'11:'+String(10+i*2).padStart(2,'0');
+const chat=document.getElementById('chat');
+M.slice(0,n).forEach((m,i)=>{
+  const d=document.createElement('div'); d.className='b '+m.who;
+  let h='';
+  if(m.who==='you'){ h+='<div class="voice"><span class="play"></span><span class="wave">'+bars()+'</span><span class="dur">0:0'+(4+i%5)+'</span></div><span class="heard"><em>Heard (speech to text)</em>'+m.kn+'</span>'; }
+  else { h+=m.kn.replace(/\n\n/g,'<br><br>'); if(m.kind==='doc') h+='<div class="doc"><img src="pack1-1.png" alt=""><div><b>pauti-pack.pdf</b><span>6 pages · 1 MB · PDF</span></div></div>';
+         h+='<div class="reply-voice"><span class="play"></span><span class="wave">'+bars()+'</span><span class="dur">spoken reply</span></div>'; }
+  h+='<span class="t">'+clock(i)+'</span>'; d.innerHTML=h; chat.appendChild(d);
+});
+const last=M[n-1]; document.getElementById('gl').textContent=last?last.en:'Waiting for the first message…';
+</script></body></html>

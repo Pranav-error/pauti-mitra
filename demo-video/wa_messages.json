@@ -1,0 +1,68 @@
+[
+ {
+  "who": "you",
+  "kind": "voice",
+  "kn": "ನಮಸ್ಕಾರ, ನನ್ನ ತಂದೆ ತೀರಿಕೊಂಡರು. ಅವರ ಹೆಸರಿನಲ್ಲಿ ಜಮೀನು ಇದೆ.",
+  "en": "Hello, my father has passed away. There is land in his name."
+ },
+ {
+  "who": "bot",
+  "kind": "text",
+  "kn": "ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರು ಮತ್ತು ಜಮೀನು ವಿವರಗಳನ್ನು ಕೇವಲ ಕಾಗದಗಳನ್ನು ತಯಾರಿಸಲು ಉಳಿಸುತ್ತೇನೆ, ಬೇರೆ ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳುವುದಿಲ್ಲ, ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಅಳಿಸಲು ಕೇಳಬಹುದು. ಇದು ನಿಮಗೆ ಸರಿನಾ?",
+  "en": "We save your family's names and land details only to prepare the papers, share them with no one, and you can ask us to delete them any time. Is that OK?"
+ },
+ {
+  "who": "you",
+  "kind": "voice",
+  "kn": "ಹೌದು, ಪರವಾಗಿಲ್ಲ.",
+  "en": "Yes, that's fine."
+ },
+ {
+  "who": "bot",
+  "kind": "text",
+  "kn": "ನಿಮ್ಮ ತಂದೆಯ ಹೆಸರೇನು, ಅವರು ಯಾವಾಗ ತೀರಿಕೊಂಡರು, ಮತ್ತು ನಿಮ್ಮ ಧರ್ಮ ಯಾವುದು?",
+  "en": "What was your father's name, when did he pass away, and what is your religion?"
+ },
+ {
+  "who": "you",
+  "kind": "voice",
+  "kn": "ಅವರ ಹೆಸರು ರಾಮಪ್ಪ. ಮಾರ್ಚ್ 2024 ರಲ್ಲಿ ತೀರಿಕೊಂಡರು. ನಾವು ಹಿಂದೂಗಳು.",
+  "en": "His name is Ramappa. He passed away in March 2024. We are Hindu."
+ },
+ {
+  "who": "bot",
+  "kind": "text",
+  "kn": "ರಾಮಪ್ಪನವರಿಗೆ ಮಕ್ಕಳಾರು? ಹೆಣ್ಣುಮಕ್ಕಳ ಬಗ್ಗೆಯೂ ಹೇಳಿ. ಯಾರು ಬದುಕಿದ್ದಾರೆ, ಯಾರು ತೀರಿಕೊಂಡಿದ್ದಾರೆ?",
+  "en": "Who are Ramappa's children? Tell us about the daughters too. Who is alive and who has passed away?"
+ },
+ {
+  "who": "you",
+  "kind": "voice",
+  "kn": "ನಾವು ಮೂರು ಜನ ಮಕ್ಕಳು: ನಾನು ರವಿ, ತಂಗಿ ಕಾವ್ಯ (ಮದುವೆ ಆಗಿದೆ), ಅಣ್ಣ ಮೋಹನ 2020 ರಲ್ಲಿ ತೀರಿಕೊಂಡರು.",
+  "en": "We are three children: me, Ravi; my younger sister Kavya (married); my elder brother Mohana died in 2020."
+ },
+ {
+  "who": "you",
+  "kind": "voice",
+  "kn": "ಜಮೀನು ದೊಡ್ಡಮಸ್ಕಲ್ ಗ್ರಾಮ, ಸರ್ವೆ ನಂಬರ್ 16, ಹಿಸ್ಸಾ 1.",
+  "en": "The land is in Doddamaskal village, survey number 16, hissa 1."
+ },
+ {
+  "who": "bot",
+  "kind": "text",
+  "kn": "ಕಂದಾಯ ನ್ಯಾಯಾಲಯದಲ್ಲಿ ಯಾವುದೇ ಪ್ರಕರಣ ಇಲ್ಲ, ಸಮಸ್ಯೆ ಇಲ್ಲ.\n\nಕಾನೂನು ಪ್ರಕಾರ ವಾರಸುದಾರರು: ಲಕ್ಷ್ಮಮ್ಮ (ಪತ್ನಿ): 1/4 ಭಾಗ, ರವಿ (ಮಗ): 1/4 ಭಾಗ, ಕಾವ್ಯ (ಮಗಳು): 1/4 ಭಾಗ, ಶಾಂತ (ಮೃತ ಮಗನ ಪತ್ನಿ): 1/12 ಭಾಗ, ಅರುಣ್ (ಮೃತ ಮಗನ ಮಗ): 1/12 ಭಾಗ, ದಿವ್ಯ (ಮೃತ ಮಗನ ಮಗಳು): 1/12 ಭಾಗ. ಎಲ್ಲರ ಹೆಸರೂ ಮೊದಲು ಆರ್‌ಟಿಸಿಗೆ ಜಂಟಿಯಾಗಿ ಸೇರುತ್ತದೆ.\n\nಜಂಟಿಯಾಗಿ ಆರ್‌ಟಿಸಿಗೆ ಸೇರಿಸುವ ಮೊದಲು ಕಾಗದಗಳನ್ನು ತಯಾರಿಸಲು ಮುಂದುವರಿಯೋಣವೇ?",
+  "en": "No case in the revenue court, no problem. Legal heirs: Lakshmamma (widow) 1/4, Ravi (son) 1/4, Kavya (daughter) 1/4, Shanta (dead son's wife) 1/12, Arun (dead son's son) 1/12, Divya (dead son's daughter) 1/12. All names go on the RTC jointly. Shall we go ahead and make the papers?"
+ },
+ {
+  "who": "you",
+  "kind": "voice",
+  "kn": "ಹೌದು, ಎಲ್ಲಾ ಸರಿ ಇದೆ.",
+  "en": "Yes, all correct."
+ },
+ {
+  "who": "bot",
+  "kind": "doc",
+  "kn": "ಕಾಗದಗಳ ಪ್ಯಾಕ್ ತಯಾರಾಗಿದೆ. ಇದರಲ್ಲಿ ವಾರಸುದಾರರ ಪಟ್ಟಿ, ಕುಟುಂಬದ ವೃಕ್ಷದ ಚಿತ್ರ, ಅಫಿಡವಿಟ್ ಕರಡು, ಪರಿಶೀಲನಾ ಪಟ್ಟಿ ಮತ್ತು ಒಟಿಪಿ ದಿನದ ಪಟ್ಟಿ ಇದೆ. ಪಿಡಿಎಫ್ ಸಿದ್ಧವಾಗಿದೆ. ಬೇರೆ ಏನಾದರೂ ಸಹಾಯ ಬೇಕಿದ್ದರೆ ತಿಳಿಸಿ.",
+  "en": "The papers pack is ready: heirs list, family tree drawing, affidavit draft, checklist and OTP-day list. The PDF is ready."
+ }
+]
