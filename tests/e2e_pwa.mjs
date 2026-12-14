@@ -161,6 +161,9 @@ await js("document.querySelector('#kids').innerHTML = ''; document.querySelector
 await type("#kids .p-name", "ರವಿ");
 await type("#l-vil", ""); await type("#l-sur", ""); await type("#l-his", "");
 await narrow("case page");
+// the photo banner must line up with the content below it (it once sat narrower and to the left)
+if (!(await js("(() => { const b = document.querySelector('.band.case').getBoundingClientRect(), s = document.querySelector('#s-consent').getBoundingClientRect(); return Math.abs(b.left - s.left) < 2 && Math.abs(b.right - s.right) < 2; })()"))) fail("case banner is not aligned with the sections");
+if (!(await js("document.querySelector('#guide-btn').innerText.toLowerCase().includes('tour')"))) fail("tour button is not labelled as a tour");
 if (!(await js("!!document.querySelector('.band.case')"))) fail("case photo band missing");
 await js("document.querySelector('#s-family').scrollIntoView()");
 await shot("2-family");
