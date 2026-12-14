@@ -8,8 +8,11 @@ let ME = null;
 const STAGE_KN = {new: "ಹೊಸದು", consented: "ಒಪ್ಪಿಗೆ", family_recorded: "ಕುಟುಂಬ", land_found: "ಜಮೀನು ಸಿಕ್ಕಿದೆ",
   land_unchecked: "ಜಮೀನು ಪರಿಶೀಲಿಸಿಲ್ಲ", checked: "ಪರಿಶೀಲಿಸಲಾಗಿದೆ", confirmed: "ದೃಢಪಡಿಸಲಾಗಿದೆ", papers_ready: "ಕಾಗದ ಸಿದ್ಧ",
   visit_done: "ಭೇಟಿ ಆಗಿದೆ", in_progress: "ನಡೆಯುತ್ತಿದೆ", other_transfer: "ಬೇರೆ ವರ್ಗಾವಣೆ!", done: "ಪೂರ್ಣ"};
+const STAGE_EN = {new: "New", consented: "Family agreed", family_recorded: "Family saved", land_found: "Land found", land_unchecked: "Land not checked",
+  checked: "Checked", confirmed: "Family confirmed", papers_ready: "Papers ready", visit_done: "Visit done", in_progress: "Transfer in progress",
+  other_transfer: "Someone else's sale pending", done: "Done"};
 const when = iso => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("en-IN", {dateStyle: "medium", timeStyle: "short"}); };
-const chip = st => st ? `<span class="chip ${esc(st)}">${esc(STAGE_KN[st] || st)} · ${esc(st)}</span>` : `<span class="chip">ಆರಂಭಿಸಿಲ್ಲ · not started</span>`;
+const chip = st => st ? `<span class="chip ${esc(st)}">${esc(STAGE_KN[st] || st)} · ${esc(STAGE_EN[st] || st)}</span>` : `<span class="chip">ಆರಂಭಿಸಿಲ್ಲ · not started</span>`;
 
 async function call(method, path, body) {
   const r = await fetch(path, {method, headers: body ? {"Content-Type": "application/json"} : {}, body: body ? JSON.stringify(body) : undefined});
@@ -80,7 +83,7 @@ async function worklist() {
   const stages = Object.keys(STAGE_KN);
   view().innerHTML = `<div class="split"><section><h2>ಕೆಲಸದ ಪಟ್ಟಿ / Work-list</h2>
     <div class="row"><label>ಗ್ರಾಮ / Village<select id="f-vil"><option value="">ಎಲ್ಲ / all</option>${villages.map(v => `<option ${q.get("village") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
-    <label>ಹಂತ / Stage<select id="f-stage"><option value="">ಎಲ್ಲ / all</option>${stages.map(s => `<option value="${s}" ${q.get("stage") === s ? "selected" : ""}>${esc(STAGE_KN[s])} · ${s}</option>`).join("")}</select></label></div>
+    <label>ಹಂತ / Stage<select id="f-stage"><option value="">ಎಲ್ಲ / all</option>${stages.map(s => `<option value="${s}" ${q.get("stage") === s ? "selected" : ""}>${esc(STAGE_KN[s])} · ${esc(STAGE_EN[s])}</option>`).join("")}</select></label></div>
     ${ME.role === "supervisor" ? "" : `<button class="ghost" id="walkin-btn" type="button">+ ಹೊಸ ಕುಟುಂಬ (ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ) / New walk-in case</button>`}
     <div id="items">${r.items.length ? "" : `<p class="muted">ಏನೂ ಇಲ್ಲ / Nothing here</p>`}</div></section>
     <section id="s-ask"><h2>ಪ್ರಕ್ರಿಯೆ ಬಗ್ಗೆ ಕೇಳಿ / Questions about the process</h2>
@@ -330,6 +333,16 @@ async function caseView(cid) {
   const reload = () => caseView(cid);
   if ($("consent-btn")) $("consent-btn").onclick = async () => { const r = await act("consent", {given: true}); if (r.error) return alert_(r.error); reload(); };
   $("add-kid").onclick = () => personBox($("kids"));
+  if (ME && ME.demo) {   // judges can't realistically type names: one tap fills a made-up family and land
+    $("family-btn").insertAdjacentHTML("beforebegin", `<button id="example-family" type="button" class="ghost">Fill an example family · ಮಾದರಿ ತುಂಬಿ</button>`);
+    $("example-family").onclick = () => {
+      $("d-name").value = "ರಾಮಪ್ಪ"; $("d-sex").value = "M"; $("d-spouse").value = "ಲಕ್ಷ್ಮಮ್ಮ"; $("d-date").value = "2025-03-12";
+      $("kids").innerHTML = "";
+      [{name: "ರವಿ", sex: "M"}, {name: "ಸುಜಾತ", sex: "F"}, {name: "ಮಂಜು", sex: "M", alive: false, spouse: "ಗೀತಾ", children: [{name: "ಅನಿಲ್", sex: "M"}]}].forEach(k => personBox($("kids"), k));
+    };
+    $("land-btn").insertAdjacentHTML("beforebegin", `<button id="example-land" type="button" class="ghost">Fill example land · ಮಾದರಿ ತುಂಬಿ</button>`);
+    $("example-land").onclick = () => { $("l-vil").value = "ದೊಡ್ಡಮಸ್ಕಲ್"; $("l-sur").value = "16"; $("l-his").value = "1"; };
+  }
   $("family-btn").onclick = async () => {
     const v = id => $(id).value.trim() || null;
     const body = {draft_id: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)),
@@ -570,13 +583,19 @@ async function route() {
   $("nav-dash").hidden = !["supervisor", "admin"].includes(ME.role);
   const m = h.match(/^#\/case\/(\d+)(\/history)?/);
   const kind = m ? (m[2] ? null : "case") : h.startsWith("#/dashboard") ? null : "list";
-  $("guide-btn").hidden = !kind;
+  $("guide-btn").hidden = false;   // the tour can always be reopened
   if (m) await (m[2] ? history(m[1]) : caseView(m[1]));
   else if (h.startsWith("#/dashboard")) await dashboard();
   else await worklist();
   if (kind) maybeTour(kind);
 }
-$("guide-btn").onclick = () => startTour(location.hash.startsWith("#/case/") ? "case" : "list");
+$("guide-btn").onclick = () => {
+  const h = location.hash;
+  if (/^#\/case\/\d+$/.test(h)) return startTour("case");
+  if (h === "" || h.startsWith("#/worklist")) return startTour("list");
+  location.hash = "#/worklist";   // history and dashboard have no tour of their own: go to the work-list and start there
+  setTimeout(() => startTour("list"), 900);
+};
 $("logout-btn").onclick = async () => {
   await syncDrafts();
   if (drafts().length && $("logout-btn").dataset.sure !== "1") {   // unsent family details: warn once before dropping them

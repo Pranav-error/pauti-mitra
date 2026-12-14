@@ -145,6 +145,14 @@ async function openItem(n) {
   return js("location.hash.split('/')[2]");
 }
 const cid = await openItem(0);
+// demo helper for judges: one tap fills an example family (3 children, one died leaving a child); then put the test's own values back
+await click("#example-family");
+if (!(await js("document.querySelectorAll('#kids > .person').length === 3 && document.querySelector('#d-name').value === 'ರಾಮಪ್ಪ'"))) fail("example family did not fill");
+await click("#example-land");
+if (!(await js("document.querySelector('#l-sur').value === '16'"))) fail("example land did not fill");
+await js("document.querySelector('#kids').innerHTML = ''; document.querySelector('#add-kid').click()");
+await type("#kids .p-name", "ರವಿ");
+await type("#l-vil", ""); await type("#l-sur", ""); await type("#l-his", "");
 await narrow("case page");
 await js("document.querySelector('#s-family').scrollIntoView()");
 await shot("2-family");
@@ -176,7 +184,7 @@ await until("!!document.querySelector('#pack-link')", "pack link", 60000);
 const head = await js(`fetch(document.querySelector('#pack-link').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b).slice(0, 4)))`);
 if (head !== "%PDF") fail(`pack is not a PDF: ${head}`);
 await click("#visit-btn");
-await until("document.body.innerText.includes('visit_done')", "visit done stage");
+await until("(document.querySelector('.crumbs .chip') || {innerText: ''}).innerText.includes('Visit done')", "visit done stage");
 console.log("ok full case", cid);
 
 // 3. offline family save is kept on the phone and sent once when back online
