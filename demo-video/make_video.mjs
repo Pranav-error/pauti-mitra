@@ -136,7 +136,7 @@ await center("#s-land"); await shot(4.2, "Found. The record is made up in this d
 await center("#check-btn"); await ring("#check-btn"); await shot(2, "<b>4. Blockers and heirs.</b>");
 await click("#check-btn");
 await until("document.querySelector('#o-check').innerText.includes('1/8')", "heirs");
-await center("#s-check"); await sleep(300);
+await js("(() => { const r = document.querySelector('#s-check').getBoundingClientRect(); window.scrollBy(0, r.top - 96); })()"); await sleep(300);   // table fully above the caption bar
 await shot(8, "Court cases and pending sales are checked. Each heir's <b>exact share</b> is worked out by tested rules, not guessed by AI.");
 await center("#readback-btn"); await ring("#readback-btn"); await shot(1.8, "<b>5. Read back.</b>");
 await click("#readback-btn");
