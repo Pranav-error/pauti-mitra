@@ -7,4 +7,9 @@
   - `music.py` synthesizes an original track with numpy (no samples, nothing copyrighted).
   - `make_launch.mjs` lays out the scenes, aligns them to the narration, and assembles the mp4 with ffmpeg.
 - `whatsapp_preview.html` is a **simulated** WhatsApp chat replaying a real agent run (`wa_messages.json`, from a saved demo-mode run with made-up data). WhatsApp is not connected to a live number.
-- Videos are not committed. Rebuild them with the scripts above.
+## The videos (in `videos/`)
+
+- `PautiMitra-launch-film.mp4` (1:46, with narration and music): the launch-style film. The WhatsApp scene is a **simulated preview**.
+- `PautiMitra-walkthrough-captioned.mp4` (3:06, captions only): the full officer flow, step by step, on a local copy of the app with made-up records.
+
+Both can be rebuilt with the scripts above. Records shown are made up.
