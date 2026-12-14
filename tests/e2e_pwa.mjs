@@ -58,6 +58,12 @@ const narrow = async where => { if (!(await js("document.documentElement.scrollW
 await cdp("Page.navigate", { url: `${BASE}/#/login` });
 await until("!!document.querySelector('#login-phone')", "login form");
 if (!(await js("document.body.innerText.includes('demo')"))) fail("demo login hint not shown in demo mode");
+// one tap on "Try the demo" logs straight in, no typing
+if (await js("document.querySelector('#nav').hidden") !== true) fail("nav visible before login");
+await click("#demo-btn");
+await until("document.querySelectorAll('.item').length === 3", "work-list after the demo button");
+await click("#logout-btn");
+await until("!!document.querySelector('#login-phone')", "login form again");
 await type("#login-phone", "demo");
 await type("#login-pw", "demo");
 await click("#login-btn");
