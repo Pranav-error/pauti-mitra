@@ -110,6 +110,15 @@ class ProcessHelper:
         # No session id: on 2026-12-01 some ids always failed with "Session not found"; each question stands alone.
         return self._agent.run(msg, user_id="pauti-mitra").response
 
+    @staticmethod
+    def answer_id(fid):
+        """A tapped common question: our vetted answer, no Lyzr call, no cap used. None for an unknown id."""
+        f = BY_ID.get(fid) if isinstance(fid, str) else None
+        if f is None:
+            return None
+        return {"id": f["id"], "answer": f["a_en"], "answer_kn": f["a_kn"], "question_kn": f["q_kn"],
+                "source": "Pauti Mitra vetted answers (kb/faq.json)", "say_kn": f"{f['a_kn']} {NOTE_KN}"}
+
     def ask(self, question, session_id=None) -> dict:
         if not self.ready or not self._take():
             return FALLBACK

@@ -83,9 +83,10 @@ async function worklist() {
     ${ME.role === "supervisor" ? "" : `<button class="ghost" id="walkin-btn" type="button">+ ಹೊಸ ಕುಟುಂಬ (ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ) / New walk-in case</button>`}
     <div id="items">${r.items.length ? "" : `<p class="muted">ಏನೂ ಇಲ್ಲ / Nothing here</p>`}</div></section>
     <section><h2>ಪ್ರಕ್ರಿಯೆ ಬಗ್ಗೆ ಕೇಳಿ / Ask about the process <small>ದಾಖಲೆ, ಸಮಯ, ಹಂತಗಳು / documents, time, steps</small></h2>
-    <div class="row"><label class="wide">ಪ್ರಶ್ನೆ / Question<input id="ask-q" maxlength="1000"></label></div>
+    <div id="faq" class="faq" aria-label="Common questions"></div>
+    <div class="row"><label class="wide">ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ / Or ask in your own words<input id="ask-q" maxlength="1000"></label></div>
     <button id="ask-btn" type="button">ಕೇಳಿ / Ask</button>
-    <button id="mic-btn" type="button" class="ghost" hidden>🎤 ಮಾತನಾಡಿ ಕೇಳಿ / Speak</button><div class="out" id="o-ask"></div></section>`;
+    <button id="mic-btn" type="button" class="ghost" hidden><i class="dot"></i><span>ಮಾತನಾಡಿ ಕೇಳಿ / Speak your question</span></button><div class="out" id="o-ask"></div></section>`;
   for (const it of r.items) {
     const b = document.createElement("button");
     b.type = "button";
@@ -105,12 +106,28 @@ async function worklist() {
       (r.id ? `<p class="muted">ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ / Answering: <b>${esc(r.question_kn)}</b></p>` : "") +
       `<p class="say">${esc(r.say_kn)}</p>` +
       (r.audio_url ? `<audio id="ask-audio" controls preload="none" src="${esc(r.audio_url)}"></audio>` : "") +
-      (r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : ""));
+      (r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : `<p class="muted">No vetted answer matches this question. Tap one of the common questions above, or ask at the Nadakacheri.</p>`));
   };
+  const FIRST = ["documents", "how-long", "what-is-pouthi", "married-daughter", "where-to-apply", "owner-not-on-rtc"];   // what a first-time visitor asks first
+  get("/api/faq").then(list => {
+    if (!Array.isArray(list)) return;
+    list = [...FIRST.map(id => list.find(f => f.id === id)).filter(Boolean), ...list.filter(f => !FIRST.includes(f.id))];
+    const chipBtn = f => `<button type="button" class="q" data-id="${esc(f.id)}">${esc(f.q_en)}<small>${esc(f.q_kn)}</small></button>`;
+    $("faq").innerHTML = `<p class="muted">Tap a common question for an instant answer</p><div class="qs">${list.slice(0, 6).map(chipBtn).join("")}</div>` +
+      (list.length > 6 ? `<details><summary>More questions (${list.length - 6})</summary><div class="qs">${list.slice(6).map(chipBtn).join("")}</div></details>` : "");
+    $("faq").onclick = async e => {
+      const b = e.target.closest("button.q");
+      if (!b) return;
+      status("Getting the answer…");
+      answer(await post("/api/ask", {id: b.dataset.id}));
+      if ($("ask-audio")) $("ask-audio").play().catch(() => {});
+    };
+  }).catch(() => {});
+  const status = msg => show("o-ask", `<p class="status"><span class="spin"></span>${esc(msg)}</p>`);
   $("ask-btn").onclick = async () => {
     const q = $("ask-q").value.trim();
     if (!q) return;
-    show("o-ask", "…");
+    status("Finding the answer. This can take up to 30 seconds.");
     answer(await post("/api/ask", {question: q}));
   };
   // Speak a question: tap to start, tap again to send (max 30 s). Needs a mic and https (or localhost).
@@ -121,7 +138,7 @@ async function worklist() {
       if (rec) return rec.stop();
       let stream;
       try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
-      catch { return show("o-ask", "ಮೈಕ್ ಅನುಮತಿ ಇಲ್ಲ / Microphone not allowed", true); }
+      catch { return show("o-ask", "ಮೈಕ್ ಅನುಮತಿ ಇಲ್ಲ / Microphone not allowed. Click the lock icon in the address bar, set Microphone to Allow, then try again.", true); }
       const parts = [];
       rec = new MediaRecorder(stream);
       rec.ondataavailable = e => parts.push(e.data);
@@ -130,19 +147,21 @@ async function worklist() {
         clearTimeout(rec.limit);
         const type = rec.mimeType || "audio/webm";
         rec = null;
-        $("mic-btn").textContent = "🎤 ಮಾತನಾಡಿ ಕೇಳಿ / Speak";
-        show("o-ask", "…");
+        $("mic-btn").classList.remove("recording"); $("mic-btn").firstElementChild.nextElementSibling.textContent = "ಮಾತನಾಡಿ ಕೇಳಿ / Speak your question";
+        status("Understanding your question…");
         const fd = new FormData();
         fd.append("audio", new Blob(parts, {type}), type.includes("mp4") ? "q.mp4" : type.includes("ogg") ? "q.ogg" : "q.webm");
         const r = await fetch("/api/ask/voice", {method: "POST", body: fd});
         if (r.status === 401) { location.hash = "#/login"; return; }
         const d = await r.json().catch(() => ({error: `error ${r.status}`}));
         answer(r.ok ? d : {error: d.error || d.detail || `error ${r.status}`}, d.transcript);
+        if (r.ok && !d.transcript) $("o-ask").insertAdjacentHTML("afterbegin", `<p class="err">We could not hear a question. Speak closer to the microphone and try again.</p>`);
         if (r.ok && d.audio_url) $("ask-audio")?.play().catch(() => {});
       };
       rec.start();
       rec.limit = setTimeout(() => rec && rec.stop(), 30000);
-      $("mic-btn").textContent = "⏹ ನಿಲ್ಲಿಸಿ, ಕಳುಹಿಸಿ / Stop and send";
+      $("mic-btn").classList.add("recording"); $("mic-btn").firstElementChild.nextElementSibling.textContent = "ನಿಲ್ಲಿಸಿ, ಕಳುಹಿಸಿ / Stop and send";
+      status("Listening… speak now, then tap Stop and send.");
     };
   }
   const refilter = () => { const p = new URLSearchParams(); if ($("f-vil").value) p.set("village", $("f-vil").value); if ($("f-stage").value) p.set("stage", $("f-stage").value); location.hash = `#/worklist?${p}`; };

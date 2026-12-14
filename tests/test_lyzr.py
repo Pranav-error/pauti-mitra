@@ -91,6 +91,21 @@ def test_api_ask_needs_login_and_answers(app):
     assert c.post("/api/ask", json={"question": 5}).status_code == 422
 
 
+def test_tapped_common_question_answers_without_lyzr(app):
+    fake = FakeLyzr(fail=True)   # would fail if it were called
+    app.state.service.process_helper = ready(fake)
+    assert TestClient(app).get("/api/faq").status_code == 401
+    c = client(app)
+    menu = c.get("/api/faq").json()
+    assert [m["id"] for m in menu] == list(FAQ) and all(m["q_en"] and m["q_kn"] for m in menu)
+    r = c.post("/api/ask", json={"id": "documents"}).json()
+    f = FAQ["documents"]
+    assert (r["id"], r["answer"], r["answer_kn"]) == ("documents", f["a_en"], f["a_kn"])
+    assert r["audio_url"] == "/api/ask/audio/documents" and fake.asked == []
+    assert c.post("/api/ask", json={"id": "made-up"}).status_code == 422
+    assert c.post("/api/ask", json={"id": 5}).status_code == 422
+
+
 # ---- daily cap, unanswered log, voice ----
 import sqlalchemy as sa  # noqa: E402
 from datetime import timedelta  # noqa: E402

@@ -211,8 +211,17 @@ def create_app(settings, adapters=None) -> FastAPI:
             return JSONResponse({"error": f"bad fields: unknown {sorted(extra)}, missing {sorted(missing)}"}, status_code=422)
         return reply(method(actor(u), cid, **body))
 
+    @app.get("/api/faq")
+    def faq(u=Depends(user)):
+        return [{"id": f["id"], "q_en": f["q_en"], "q_kn": f["q_kn"]} for f in lyzr.FAQ]
+
     @app.post("/api/ask")
     def ask(body: dict = Body(...), u=Depends(user)):
+        if "id" in body:   # a tapped common question
+            r = service.process_helper.answer_id(body["id"])
+            if r is None:
+                return JSONResponse({"error": "unknown question"}, status_code=422)
+            return with_audio(r)
         q = body.get("question")
         if not isinstance(q, str) or not q.strip():
             return JSONResponse({"error": "bad question"}, status_code=422)

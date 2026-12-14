@@ -61,6 +61,8 @@ await until("!!document.querySelector('#login-phone')", "login form");
 if (!(await js("document.body.innerText.includes('demo')"))) fail("demo login hint not shown in demo mode");
 // one tap on "Try the demo" logs straight in, no typing
 if (await js("document.querySelector('#nav').hidden") !== true) fail("nav visible before login");
+// Chrome must not machine-translate the bilingual page (it turned the name into "Grandson's friend")
+if (!(await js("document.documentElement.getAttribute('translate') === 'no' && !!document.querySelector('meta[name=google][content=notranslate]')"))) fail("page is not marked notranslate");
 await js("localStorage.removeItem('pm-notour')");
 await click("#demo-btn");
 await until("document.querySelectorAll('.item').length === 3", "work-list after the demo button");
@@ -78,6 +80,8 @@ if (SHOTS) {   // the same tour on a laptop screen
   await shot("tour-desktop-2");
   await click("#tour-skip");
   await sleep(300);
+  await js("window.scrollTo(0, 0)");
+  await sleep(200);
   await shot("desktop-worklist");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await js("localStorage.removeItem('pm-tour:v1:demo:list'); localStorage.removeItem('pm-tour:v1:demo:case'); location.reload()");
@@ -100,6 +104,12 @@ await type("#login-pw", "demo");
 await click("#login-btn");
 await until("document.querySelectorAll('.item').length === 3", "3 work-list items");
 await narrow("work-list");
+// a tapped common question answers at once from the vetted list (no Lyzr)
+await until("document.querySelectorAll('#faq button.q').length >= 6", "common questions listed");
+await js("document.querySelector('#faq button.q[data-id=documents]') ? document.querySelector('#faq button.q[data-id=documents]').click() : document.querySelector('#faq details').open = true");
+await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ') && document.querySelector('#ask-audio')", "instant answer to a tapped question", 8000);
+await js("document.querySelector('#faq').scrollIntoView()");
+await shot("ask");
 await type("#ask-q", "ದಾಖಲೆಗಳು ಏನು ಬೇಕು?");
 await click("#ask-btn");
 await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "ask answer (fallback: Lyzr not set up in e2e)", 90000);
@@ -107,7 +117,7 @@ if (!(await js("(document.querySelector('#ask-audio')?.getAttribute('src') || ''
 // speak a question (fake microphone): record, stop, upload, answer
 await js("document.querySelector('#o-ask').innerHTML = ''");
 await click("#mic-btn");
-await until("document.querySelector('#mic-btn').textContent.includes('⏹')", "recording started");
+await until("document.querySelector('#mic-btn').classList.contains('recording')", "recording started");
 await sleep(1200);
 await click("#mic-btn");
 await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "voice answer (fallback)", 90000);
