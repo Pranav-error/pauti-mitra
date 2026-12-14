@@ -117,7 +117,6 @@ audio { width:100%; margin:8px 0; }
 @media (max-width:520px) {
   header { position:static; padding:8px 14px; gap:6px 12px; }
   nav { margin-left:0; width:100%; }
-  nav a[href="#/worklist"] { display:none; }
   section, .card { padding:16px; }
   .steps li { font-size:11px; }
   nav a { padding:6px 8px; }
@@ -241,3 +240,27 @@ section.task.folded .sum { margin-bottom:2px; }
 #view.tour-open section.task.folded > :not(h2):not(.status-tag):not(.sum) { display:block; }
 #view.tour-open section.task.folded { opacity:1; }
 #view.tour-open section.task.wait { opacity:.95; }
+
+/* links that act as controls look like controls */
+a.btn.small { min-height:36px; padding:4px 12px; font-size:14px; margin:0; }
+nav a.btn { margin:0; padding:4px 12px; color:var(--accent); }
+nav a.btn:hover { background:var(--accent-soft); color:var(--accent-dark); }
+.crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:8px 0 12px; }
+.crumbs .casename { font-weight:600; }
+.crumbs .chip { margin-top:0; }
+.crumbs .push { margin-left:auto; }
+@media (max-width:520px) { nav a[href="#/worklist"] { display:inline-flex; } }
+
+/* controls must look like controls */
+.crumbs a.push { margin-left:auto; }
+section.task.done h2, section.task.done .status-tag { cursor:pointer; }
+section.task.done h2:hover { color:var(--accent-dark); }
+.status-tag { display:inline-flex; align-items:center; }
+section.task.done .status-tag::after { content:""; width:6px; height:6px; margin:0 0 3px 8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); transition:transform .15s; }
+section.task.done:not(.folded) .status-tag::after { transform:rotate(225deg); margin-bottom:-3px; }
+button.danger { background:#fff; color:var(--bad); border-color:#e3b7b3; }
+button.danger:hover { background:#fdf0ee; border-color:var(--bad); }
+.dangerzone { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-top:16px; padding-top:14px; border-top:1px dashed var(--line-strong); color:var(--muted); font-size:13.5px; }
+.dangerzone button { margin:0; }
+#tour-skip { min-height:36px; padding:4px 12px; margin:0 auto 0 0; background:#fff; border:1px solid var(--line-strong); border-radius:8px; color:var(--ink); font-weight:600; font-size:14px; text-decoration:none; }
+#tour-skip:hover { background:#f3f4f1; color:var(--ink); }

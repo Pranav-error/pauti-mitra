@@ -253,7 +253,7 @@ function packCard(cid) {
 
 async function caseView(cid) {
   const c = await get(`/api/cases/${cid}`);
-  if (c.error) { view().innerHTML = `<section><p class="err">${esc(c.error)}</p><a href="#/worklist">← back</a></section>`; return; }
+  if (c.error) { view().innerHTML = `<section><p class="err">${esc(c.error)}</p><a class="btn ghost small" href="#/worklist">← ಪಟ್ಟಿ / Work-list</a></section>`; return; }
   const n = AFTER[c.stage] ?? 0, d = c.deceased || {}, L = c.land || {};
   const lock = step => (n >= step ? "" : "locked");
   view().innerHTML = `
@@ -264,7 +264,7 @@ async function caseView(cid) {
     <div class="nextup"><div><small>Next step</small><b>${esc(NEXT_STEP[Math.min(n, 7)])}</b></div>
       ${n < 7 ? `<button id="goto-step" type="button">Go to this step</button>` : ""}</div>
   </div>
-  <p class="crumbs"><a href="#/worklist">← ಪಟ್ಟಿ / Work-list</a> <span>ಪ್ರಕರಣ / Case ${esc(c.id)}</span> ${chip(c.stage)} <a href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></p>
+  <div class="crumbs"><a class="btn ghost small" href="#/worklist">← ಪಟ್ಟಿ / Work-list</a><span class="casename">ಪ್ರಕರಣ / Case ${esc(c.id)}</span>${chip(c.stage)}<a class="btn ghost small push" href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></div>
   <ol class="steps" aria-label="Progress">${["Consent", "Family", "Land", "Check", "Read back", "Papers"].map((t, i) => `<li class="${n > i ? "done" : n === i ? "now" : ""}">${t}</li>`).join("")}</ol>
   ${c.review_reason ? `<p class="err card">ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲಿಸಬೇಕು / Revenue office must review: ${esc(c.review_reason)}</p>` : ""}
   <section id="s-consent">
@@ -323,7 +323,7 @@ async function caseView(cid) {
     <button id="papers-btn" type="button">ಪ್ಯಾಕ್ ತಯಾರಿಸಿ / Make pack</button>
     <button class="ghost" id="visit-btn" type="button">ಭೇಟಿ ಮುಗಿದಿದೆ (OTP ಆಗಿದೆ) / Visit done</button>
     <button class="ghost" id="track-btn" type="button">ಸ್ಥಿತಿ ನೋಡಿ / Track transfer</button>
-    <button class="ghost" id="forget-btn" type="button">ಎಲ್ಲ ಅಳಿಸಿ / Delete all</button>
+    <div class="dangerzone"><span>Remove everything saved about this family</span><button class="danger small" id="forget-btn" type="button">ಎಲ್ಲ ಅಳಿಸಿ / Delete all</button></div>
     <div class="out" id="o-papers">${n >= 6 ? packCard(c.id) : ""}</div>
   </section>`;
 
@@ -341,7 +341,12 @@ async function caseView(cid) {
       if (!t) { t = document.createElement("span"); sec.prepend(t); }
       t.className = "status-tag " + state;
       t.textContent = state === "done" ? "Done" : state === "now" ? "Next" : "Not yet";
-      h.onclick = state === "done" ? () => sec.classList.toggle("folded") : null;
+      if (state === "done") {
+        const flip = () => { sec.classList.toggle("folded"); h.setAttribute("aria-expanded", String(!sec.classList.contains("folded"))); };
+        h.onclick = t.onclick = flip;
+        h.setAttribute("role", "button"); h.tabIndex = 0; h.setAttribute("aria-expanded", String(!sec.classList.contains("folded")));
+        h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+      } else { h.onclick = t.onclick = null; h.removeAttribute("role"); h.removeAttribute("tabindex"); h.removeAttribute("aria-expanded"); h.onkeydown = null; }
     });
   };
   setSteps(n);
@@ -459,7 +464,7 @@ async function caseView(cid) {
     const r = await act("forget");
     if (r.error) return show("o-papers", r.error, true);
     localStorage.removeItem(DRAFT + cid);
-    view().innerHTML = `<section><p>✓ ಎಲ್ಲ ಅಳಿಸಲಾಗಿದೆ / All deleted</p><a href="#/worklist">← ಪಟ್ಟಿ / Work-list</a></section>`;
+    view().innerHTML = `<section><p>✓ ಎಲ್ಲ ಅಳಿಸಲಾಗಿದೆ / All deleted</p><a class="btn small" href="#/worklist">← ಪಟ್ಟಿ / Work-list</a></section>`;
   };
 }
 
@@ -483,7 +488,7 @@ async function history(cid) {
   const a = await get(`/api/cases/${cid}/audit`);
   if (a.error) { view().innerHTML = `<section><p class="err">${esc(a.error)}</p></section>`; return; }
   const reads = a.filter(e => e.action === "view" || e.action === "download_pack");
-  view().innerHTML = `<p class="crumbs"><a href="#/case/${esc(cid)}">← ಪ್ರಕರಣ / Case ${esc(cid)}</a></p><section><h2>ಇತಿಹಾಸ / History <small>Every action is recorded, without names</small></h2>
+  view().innerHTML = `<div class="crumbs"><a class="btn ghost small" href="#/case/${esc(cid)}">← ಪ್ರಕರಣ / Case ${esc(cid)}</a></div><section><h2>ಇತಿಹಾಸ / History <small>Every action is recorded, without names</small></h2>
     ${a.filter(e => !reads.includes(e)).map(e => `<div class="event"><b>${esc(actionLabel(e.action))}</b> ${e.detail === "ok" ? "" : `<span class="err">${esc(e.detail)}</span>`}<br>
       <span class="muted">${esc(when(e.at))} · ${esc(actorLabel(e.actor))}</span></div>`).join("")}
     <p class="muted">Opened ${reads.length} time${reads.length === 1 ? "" : "s"}${reads.length ? ` · last ${esc(when(reads[reads.length - 1].at))} by ${esc(actorLabel(reads[reads.length - 1].actor))}` : ""}</p></section>`;

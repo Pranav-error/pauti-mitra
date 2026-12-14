@@ -168,6 +168,8 @@ await js("document.querySelector('#kids').innerHTML = ''; document.querySelector
 await type("#kids .p-name", "ರವಿ");
 await type("#l-vil", ""); await type("#l-sur", ""); await type("#l-his", "");
 await narrow("case page");
+// the way back and the history link are buttons, not bare underlined text
+if (!(await js("['a[href=\"#/worklist\"].btn', 'a[href$=\"/history\"].btn'].every(q => { const e = document.querySelector('.crumbs ' + q); return !!e && getComputedStyle(e).textDecorationLine === 'none' && e.getBoundingClientRect().height >= 34 && getComputedStyle(e).borderTopWidth !== '0px'; })"))) fail("case links are not styled as buttons");
 // the case summary header lines up with the steps below it and names the next step
 if (!(await js("(() => { const b = document.querySelector('.casehead').getBoundingClientRect(), s = document.querySelector('#s-consent').getBoundingClientRect(); return Math.abs(b.left - s.left) < 2 && Math.abs(b.right - s.right) < 2; })()"))) fail("case summary is not aligned with the sections");
 if (!(await js("document.querySelector('.nextup b').innerText.includes('Enter the family')"))) fail("case summary does not name the next step");
@@ -206,6 +208,16 @@ await shot("7-pack");
 // finished steps say what was decided, even when folded (reload the case: earlier steps fold, their summary lines stay visible)
 await js(`location.reload()`);
 await until("!!document.querySelector('#s-family .sum')", "summary lines on finished steps");
+// a finished step is a real toggle: announced as a button, shows an arrow, opens and closes, works from the keyboard
+if (!(await js("(() => { const h = document.querySelector('#s-family h2'); return h.getAttribute('role') === 'button' && h.tabIndex === 0 && h.getAttribute('aria-expanded') === 'false' && getComputedStyle(document.querySelector('#s-family .status-tag'), '::after').content !== 'none'; })()"))) fail("finished step is not an obvious toggle");
+await js("document.querySelector('#s-family h2').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))");
+if (!(await visible("#d-name"))) fail("Enter on a finished step does not open it");
+await js("document.querySelector('#s-family h2').click()");
+if (await visible("#d-name")) fail("clicking an open finished step does not close it");
+// the delete button is set apart and styled as dangerous
+if (!(await js("(() => { const b = document.querySelector('#forget-btn'); return b.classList.contains('danger') && !!b.closest('.dangerzone'); })()"))) fail("delete is not set apart as a danger action");
+// the History link sits at the right edge of the content
+if (!(await js("(() => { const a = document.querySelector('.crumbs a.push').getBoundingClientRect(), s = document.querySelector('#s-consent').getBoundingClientRect(); return Math.abs(a.right - s.right) < 3; })()"))) fail("History link is not at the right edge");
 if (!(await visible("#s-family .sum"))) fail("a folded finished step hides its summary line");
 if (!(await js("document.querySelector('#s-family .sum').innerText.includes('child')"))) fail("family summary does not describe the family");
 const head = await js(`fetch(document.querySelector('#pack-link').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b).slice(0, 4)))`);
