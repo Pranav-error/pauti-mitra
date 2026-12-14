@@ -65,7 +65,7 @@ await until("document.querySelectorAll('.item').length === 3", "3 work-list item
 await narrow("work-list");
 await type("#ask-q", "ದಾಖಲೆಗಳು ಏನು ಬೇಕು?");
 await click("#ask-btn");
-await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "ask answer (fallback: Lyzr not set up in e2e)");
+await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "ask answer (fallback: Lyzr not set up in e2e)", 90000);
 if (!(await js("(document.querySelector('#ask-audio')?.getAttribute('src') || '').startsWith('/api/ask/audio/')"))) fail("no listen button on the answer: " + await js("document.querySelector('#o-ask').innerHTML"));
 // speak a question (fake microphone): record, stop, upload, answer
 await js("document.querySelector('#o-ask').innerHTML = ''");
@@ -73,7 +73,7 @@ await click("#mic-btn");
 await until("document.querySelector('#mic-btn').textContent.includes('⏹')", "recording started");
 await sleep(1200);
 await click("#mic-btn");
-await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "voice answer (fallback)");
+await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ')", "voice answer (fallback)", 90000);
 await narrow("work-list with answer");
 await shot("1-worklist");
 

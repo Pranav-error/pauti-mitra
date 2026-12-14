@@ -42,3 +42,13 @@ audio { width: 100%; margin: 6px 0; }
 .hero h2 { font-size: 22px; margin-bottom: 4px; }
 .hero .tag { margin: 0 0 8px; font-size: 17px; }
 .hero ul { margin: 0 0 10px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+
+.start { display: grid; gap: 0 16px; }
+@media (min-width: 900px) {
+  main:has(.start) { max-width: 1040px; padding-top: 56px; }
+  .start { grid-template-columns: 1.25fr 1fr; align-items: start; }
+  .hero { padding: 28px 32px; }
+  .hero h2 { font-size: 30px; }
+  .hero .tag { font-size: 20px; }
+  .hero ul { font-size: 17px; }
+}

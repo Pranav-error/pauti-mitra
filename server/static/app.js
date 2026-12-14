@@ -49,7 +49,7 @@ window.addEventListener("online", syncDrafts);
 // ---------- screens ----------
 async function login() {
   const cfg = await get("/api/public-config");
-  view().innerHTML = `<section class="hero"><h2>ಪೌತಿ ಮಿತ್ರ · Pauti Mitra</h2>
+  view().innerHTML = `<div class="start"><section class="hero"><h2>ಪೌತಿ ಮಿತ್ರ · Pauti Mitra</h2>
     <p class="tag">Inherited land, in the right names. In Kannada.</p>
     <ul><li><b>Every heir counted</b>, daughters too, shares worked out by tested code</li>
     <li><b>Problems found before the visit</b>: court cases and pending sales</li>
@@ -60,7 +60,7 @@ async function login() {
     <label>ಪಾಸ್‌ವರ್ಡ್ / Password<input id="login-pw" type="password" autocomplete="current-password"></label></div>
     <button id="login-btn" type="button">ಒಳಗೆ / Log in</button>
     ${cfg.demo ? `<p class="muted">Demo data only (made-up records). Log in with phone <b>demo</b>, password <b>demo</b>.</p>` : ""}
-    <div class="out" id="o-login"></div></section>`;
+    <div class="out" id="o-login"></div></section></div>`;
   const go = async () => {
     const r = await post("/api/login", {phone: $("login-phone").value.trim(), password: $("login-pw").value});
     if (r.error) return show("o-login", r.error, true);
