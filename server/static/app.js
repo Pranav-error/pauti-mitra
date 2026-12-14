@@ -55,7 +55,7 @@ async function login() {
     <li><b>Problems found before the visit</b>: court cases and pending sales</li>
     <li><b>Kannada voice</b>, on the officer's phone or WhatsApp</li></ul>
     ${cfg.demo ? `<button id="demo-btn" type="button">Try the demo · ಡೆಮೊ ನೋಡಿ</button><p class="muted">Made-up records only. The first load can take a moment.</p>` : ""}
-    <p class="credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Vidhana_Soudha_LE.jpg" target="_blank" rel="noopener">Vidhana Soudha, Bengaluru</a> by DeepanjanGhosh, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener">CC BY-SA 4.0</a></p></section>
+    <p class="credit">Photo: Vidhana Soudha, Bengaluru, <a href="https://in.pinterest.com/pin/1086986060052683692/" target="_blank" rel="noopener">via Pinterest</a>. Photographer not identified.</p></section>
     <section><h2>ಲಾಗಿನ್ / Officer log in</h2>
     <div class="row"><label>ಫೋನ್ / Phone<input id="login-phone" autocomplete="username" inputmode="tel"></label>
     <label>ಪಾಸ್‌ವರ್ಡ್ / Password<input id="login-pw" type="password" autocomplete="current-password"></label></div>
