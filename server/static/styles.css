@@ -187,3 +187,6 @@ section.task.now { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent
 .hero { background:linear-gradient(90deg, rgba(15,22,19,.93) 0%, rgba(15,22,19,.78) 55%, rgba(15,22,19,.35) 100%), url(/static/img/hero.jpg) 70% 60%/cover #17201c; }
 .credit { margin:14px 0 0; font-size:11.5px; color:#9aa7a0; }
 .credit a { color:#b9c6be; }
+
+.event { border-left:2px solid var(--line-strong); padding:2px 0 2px 14px; margin:12px 0; }
+.event b { font-weight:600; }

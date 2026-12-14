@@ -39,6 +39,7 @@ async function until(expr, what, ms = 20000) {
   for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(150)) if (await js(expr)) return;
   fail(`timed out waiting for ${what}; page: ${(await js("document.body.innerText")).slice(0, 600)}`);
 }
+const visible = sel => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!e && e.getClientRects().length > 0; })()`);
 const click = sel => js(`document.querySelector(${JSON.stringify(sel)}).click()`);
 const type = (sel, v) => js(`(e => { e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input')); })(document.querySelector(${JSON.stringify(sel)}))`);
 
@@ -137,7 +138,7 @@ async function openItem(n) {
   await js(`document.querySelectorAll('.item')[${n}].click()`);
   await until("!!document.querySelector('#consent-btn')", "case page");
   await click("#consent-btn");
-  await until("!!document.querySelector('#d-name') && !document.querySelector('#s-family').classList.contains('locked')", "family unlocked");
+  await until("!!document.querySelector('#d-name') && document.querySelector('#s-family .status-tag').textContent === 'Next'", "family unlocked");
   await type("#d-name", "ರಾಮಪ್ಪ");
   await type("#d-spouse", "ಲಕ್ಷ್ಮಮ್ಮ");
   await type("#kids .p-name", "ರವಿ");
@@ -149,14 +150,18 @@ await js("document.querySelector('#s-family').scrollIntoView()");
 await shot("2-family");
 await click("#family-btn");
 await until("document.querySelector('#o-family').innerText.includes('✓')", "family saved");
+if (!(await visible("#land-btn"))) fail("Land step is not usable after saving the family (still folded)");
+if (!(await js("document.querySelector('#s-land .status-tag').textContent === 'Next'"))) fail("Land step not tagged Next after the family is saved");
 await type("#l-vil", "ದೊಡ್ಡಮಸ್ಕಲ್");
 await type("#l-sur", "16");
 await click("#land-btn");
 await until("document.querySelector('#o-land').innerText.includes('✓')", "land found");
+if (!(await visible("#check-btn"))) fail("Check step is not usable after the land is found");
 await js("document.querySelector('#s-land').scrollIntoView()");
 await shot("3-land");
 await click("#check-btn");
 await until("document.querySelector('#o-check').innerText.includes('1/2')", "heirs shown");
+if (!(await visible("#readback-btn"))) fail("Read-back step is not usable after the check");
 await js("document.querySelector('#s-check').scrollIntoView()");
 await shot("4-heirs");
 await click("#readback-btn");
@@ -164,7 +169,8 @@ await until("!!document.querySelector('#confirm-btn')", "read-back text");
 await js("document.querySelector('#s-confirm').scrollIntoView()");
 await shot("5-readback");
 await click("#confirm-btn");
-await until("!document.querySelector('#s-papers').classList.contains('locked')", "papers unlocked");
+await until("document.querySelector('#s-papers .status-tag').textContent === 'Next'", "papers step is next");
+if (!(await visible("#papers-btn"))) fail("Papers step is not usable after the family confirms");
 await click("#papers-btn");
 await until("!!document.querySelector('#pack-link')", "pack link", 60000);
 const head = await js(`fetch(document.querySelector('#pack-link').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b).slice(0, 4)))`);

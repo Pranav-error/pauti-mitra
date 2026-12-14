@@ -293,18 +293,23 @@ async function caseView(cid) {
   </section>`;
 
   // task-list view: the step to do next and the step just finished stay open; older steps fold up, later ones wait
-  ["s-consent", "s-family", "s-land", "s-check", "s-confirm", "s-papers"].forEach((id, i) => {
-    const sec = $(id), h = sec.querySelector("h2");
-    const state = n > i ? "done" : n === i ? "now" : "wait";
-    sec.classList.add("task", state);
-    if (i < n - 1) sec.classList.add("folded");
-    if (i > n) sec.classList.add("folded");
-    const t = document.createElement("span");
-    t.className = "status-tag " + state;
-    t.textContent = state === "done" ? "Done" : state === "now" ? "Next" : "Not yet";
-    sec.prepend(t);
-    if (state === "done") h.onclick = () => sec.classList.toggle("folded");
-  });
+  let stepN = n;
+  const setSteps = k => {
+    stepN = k;
+    ["s-consent", "s-family", "s-land", "s-check", "s-confirm", "s-papers"].forEach((id, i) => {
+      const sec = $(id), h = sec.querySelector("h2");
+      const state = k > i ? "done" : k === i ? "now" : "wait";
+      sec.classList.remove("done", "now", "wait", "folded", "locked");
+      sec.classList.add("task", state);
+      if (state === "wait" || i < k - 1) sec.classList.add("folded");
+      let t = sec.querySelector(".status-tag");
+      if (!t) { t = document.createElement("span"); sec.prepend(t); }
+      t.className = "status-tag " + state;
+      t.textContent = state === "done" ? "Done" : state === "now" ? "Next" : "Not yet";
+      h.onclick = state === "done" ? () => sec.classList.toggle("folded") : null;
+    });
+  };
+  setSteps(n);
 
   // fill the forms with what the server has
   $("d-name").value = d.name || "";
@@ -343,9 +348,8 @@ async function caseView(cid) {
     }
     if (r.error) return show("o-family", r.error, true);
     show("o-family", `✓ ಉಳಿಸಲಾಗಿದೆ / saved · ${esc(r.children ?? "")} ಮಕ್ಕಳು / children`);
-    unlock("s-land", "s-check", "s-confirm");
     $("o-confirm").innerHTML = "";   // a change needs a fresh read-back
-    $("s-papers").classList.add("locked");
+    setSteps(Math.max(2, Math.min(stepN, 4)));
   };
   $("land-btn").onclick = async () => {
     show("o-land", "…");
@@ -353,7 +357,7 @@ async function caseView(cid) {
       hissa: $("l-his").value.trim() || null, place: $("l-place").value.trim() || null});
     landResult(r);
     $("o-confirm").innerHTML = "";
-    $("s-papers").classList.add("locked");
+    setSteps(r && r.found ? Math.max(3, Math.min(stepN, 4)) : Math.min(stepN, 2));
   };
   $("check-btn").onclick = async () => {
     show("o-check", "…");
@@ -365,6 +369,7 @@ async function caseView(cid) {
     else if (h.heirs) html += `<div class="table-wrap"><table><tr><th>ವಾರಸುದಾರ / Heir</th><th>ಸಂಬಂಧ</th><th>ಪಾಲು / Share</th></tr>${h.heirs.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.relation)}</td><td><b>${esc(x.share)}</b> (${esc(x.percent)}%)</td></tr>`).join("")}</table></div>`;
     else html += `<p class="err">${esc(h.error)}</p>`;
     show("o-check", html);
+    if (!b.error && !h.error) setSteps(Math.max(stepN, 4));
   };
   $("readback-btn").onclick = async () => {
     const r = await act("readback");
@@ -374,13 +379,14 @@ async function caseView(cid) {
       const k = await act("confirm");
       if (k.error) return show("o-confirm", k.error, true);
       $("o-confirm").insertAdjacentHTML("beforeend", "<p>✓ ದೃಢಪಡಿಸಲಾಗಿದೆ / confirmed</p>");
-      unlock("s-papers");
+      setSteps(5);
     };
   };
   $("papers-btn").onclick = async () => {
     show("o-papers", "… (ಸುಮಾರು 10 ಸೆಕೆಂಡ್ / about 10 seconds)");
     const r = await act("papers");
     if (r.error) return show("o-papers", r.error, true);
+    setSteps(6);
     show("o-papers", `<p>✓ <a id="pack-link" href="/api/cases/${esc(cid)}/pack" target="_blank" rel="noopener">ಪ್ಯಾಕ್ ತೆರೆಯಿರಿ / Open pack (PDF)</a></p>`);
   };
   $("visit-btn").onclick = async () => { const r = await act("visit-done"); if (r.error) return show("o-papers", r.error, true); reload(); };
@@ -413,14 +419,20 @@ function landResult(r) {
   show("o-land", `<p>✓ ${esc(r.village)} ${esc(r.place || "")} · ${esc(r.survey)}/${esc(r.hissa)}</p><ul>${owners}</ul>${warn}`);
 }
 
+const ACTION_LABEL = {create: "Case opened", consent: "Family agreed to the use of their details", record_family: "Family details saved",
+  find_land: "Land looked up on Bhoomi", check_blockers: "Court cases and pending sales checked", compute_heirs: "Heirs and shares worked out",
+  read_back: "Result read back to the family", confirm: "Family said yes", make_papers: "Papers pack made", mark_visit_done: "Visit marked done",
+  track_transfer: "Transfer status checked", forget: "All details deleted", request_visit: "Visit requested"};
+const actionLabel = a => ACTION_LABEL[a] || String(a).replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+const actorLabel = x => /^user:/.test(x) ? "Officer" : /^wa:/.test(x) ? "Family on WhatsApp" : x;
 async function history(cid) {
   const a = await get(`/api/cases/${cid}/audit`);
   if (a.error) { view().innerHTML = `<section><p class="err">${esc(a.error)}</p></section>`; return; }
   const reads = a.filter(e => e.action === "view" || e.action === "download_pack");
-  view().innerHTML = `<p><a href="#/case/${esc(cid)}">← ಪ್ರಕರಣ / Case ${esc(cid)}</a></p><section><h2>ಇತಿಹಾಸ / History</h2>
-    ${a.filter(e => !reads.includes(e)).map(e => `<div class="event"><b>${esc(e.action)}</b> ${e.detail === "ok" ? "" : `<span class="err">${esc(e.detail)}</span>`}<br>
-      <span class="muted">${esc(when(e.at))} · ${esc(e.actor)}</span></div>`).join("")}
-    <p class="muted">ನೋಡಿದ್ದು / Opened ${reads.length} times${reads.length ? ` · last ${esc(when(reads[reads.length - 1].at))} by ${esc(reads[reads.length - 1].actor)}` : ""}</p></section>`;
+  view().innerHTML = `<p class="crumbs"><a href="#/case/${esc(cid)}">← ಪ್ರಕರಣ / Case ${esc(cid)}</a></p><section><h2>ಇತಿಹಾಸ / History <small>Every action is recorded, without names</small></h2>
+    ${a.filter(e => !reads.includes(e)).map(e => `<div class="event"><b>${esc(actionLabel(e.action))}</b> ${e.detail === "ok" ? "" : `<span class="err">${esc(e.detail)}</span>`}<br>
+      <span class="muted">${esc(when(e.at))} · ${esc(actorLabel(e.actor))}</span></div>`).join("")}
+    <p class="muted">Opened ${reads.length} time${reads.length === 1 ? "" : "s"}${reads.length ? ` · last ${esc(when(reads[reads.length - 1].at))} by ${esc(actorLabel(reads[reads.length - 1].actor))}` : ""}</p></section>`;
 }
 
 async function dashboard() {
