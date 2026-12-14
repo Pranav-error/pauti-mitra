@@ -12,17 +12,31 @@
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+<div class="phase" role="note"><span class="tag">Prototype</span><span class="msg">Made-up records only. Not a government service; nothing here is filed with any office.</span>
+  <span class="size" role="group" aria-label="Text size"><button type="button" id="sz-down" aria-label="Smaller text">A-</button><button type="button" id="sz-reset" aria-label="Normal text">A</button><button type="button" id="sz-up" aria-label="Larger text">A+</button></span></div>
 <header>
   <h1 class="brand"><a href="#/worklist"><img class="mark" src="/static/img/logo.svg" width="36" height="36" alt=""><span>ಪೌತಿ ಮಿತ್ರ<small>Pauti Mitra</small></span></a></h1>
   <nav id="nav" hidden>
-    <a class="btn ghost small" href="#/worklist">ಕೆಲಸದ ಪಟ್ಟಿ / Work-list</a>
-    <a class="btn ghost small" href="#/dashboard" id="nav-dash" hidden>ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ / Dashboard</a>
-    <button class="ghost small tour-btn" id="guide-btn" type="button" title="A 1-minute walk through this page" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /> <circle cx="12" cy="12" r="10" /></svg><span>Take a tour · ಪರಿಚಯ</span></button>
-    <button class="ghost small" id="logout-btn" type="button">ಹೊರಗೆ / Log out</button>
+    <a class="btn ghost small navbtn" href="#/worklist"><span class="kn">ಕೆಲಸದ ಪಟ್ಟಿ</span><span class="sep"> / </span><span class="en">Work-list</span></a>
+    <a class="btn ghost small navbtn" href="#/dashboard" id="nav-dash" hidden><span class="kn">ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</span><span class="sep"> / </span><span class="en">Dashboard</span></a>
+    <button class="ghost small tour-btn navbtn" id="guide-btn" type="button" title="A 1-minute walk through this page" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /> <circle cx="12" cy="12" r="10" /></svg><span class="kn">ಪರಿಚಯ</span><span class="sep"> / </span><span class="en">Take a tour</span></button>
+    <button class="ghost small navbtn" id="logout-btn" type="button"><span class="kn">ಹೊರಗೆ</span><span class="sep"> / </span><span class="en">Log out</span></button>
   </nav>
 </header>
+<div class="ticker" id="ticker" role="region" aria-label="News and tips"><span class="label">News</span><button type="button" id="tick-pause" class="tick-pause" aria-pressed="false" aria-label="Pause the scrolling news">Pause</button><div class="track"><div class="belt">
+  <span>52.55 lakh land holdings in Karnataka still stand in the names of dead farmers (PTI, 23 Jul 2025)</span>
+  <span>Officials were told to transfer these titles to heirs free of charge within six months (PTI, 23 Jul 2025)</span>
+  <span>Tip: tap "Take a tour" for a one-minute walk through this tool</span>
+  <span>Every heir counts: daughters, married or not, inherit equally under the 2005 amendment (as coded in this prototype)</span>
+  <span>52.55 lakh land holdings in Karnataka still stand in the names of dead farmers (PTI, 23 Jul 2025)</span>
+  <span>Officials were told to transfer these titles to heirs free of charge within six months (PTI, 23 Jul 2025)</span>
+  <span>Tip: tap "Take a tour" for a one-minute walk through this tool</span>
+  <span>Every heir counts: daughters, married or not, inherit equally under the 2005 amendment (as coded in this prototype)</span>
+</div></div></div>
 <p id="offline" class="banner" hidden>ಆಫ್‌ಲೈನ್ / Offline: saved on this phone, will send when online</p>
 <main id="view"></main>
+<footer class="foot"><div><b>ಪೌತಿ ಮಿತ್ರ · Pauti Mitra</b><span>Tech4Bharat GAVS 2026 prototype · Team qwerty</span></div>
+  <div><span>Nothing is saved before the family agrees. All records in this demo are made up.</span><span>Photos: Wikimedia Commons and Pinterest, credited where shown.</span></div></footer>
 <script src="/static/app.js"></script>
 </body>
 </html>

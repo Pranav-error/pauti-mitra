@@ -84,6 +84,7 @@ if (SHOTS) {   // the same tour on a laptop screen
   await js("window.scrollTo(0, 0)");
   await sleep(200);
   await shot("desktop-worklist");
+  if (!(await js("(() => { const a = [...document.querySelectorAll('.split > section')].map(e => Math.round(e.getBoundingClientRect().bottom)); return a.length === 2 && a[0] === a[1]; })()"))) fail("the two work-list cards do not end at the same height on desktop");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await js("localStorage.removeItem('pm-tour:v1:demo:list'); localStorage.removeItem('pm-tour:v1:demo:case'); location.reload()");
   await until("!!document.querySelector('#tour-card')", "tour again after reset");
@@ -103,6 +104,10 @@ await click("#tour-next");
 await until("location.hash.startsWith('#/case/') && !!document.querySelector('#tour-card') && document.querySelector('#tour-t').textContent.includes('Consent')", "case tour continues after Open a family");
 await sleep(400);
 if (!(await visible("#s-family"))) fail("tour step target is hidden");
+// on a phone the highlight must not run under the tour card, and enough of the step must stay visible: go to the tall Family step
+await click("#tour-next"); await sleep(500);
+if (!(await js("document.querySelector('#tour-t').textContent.includes('Family')"))) fail("did not reach the Family tour step");
+if (!(await js("(() => { const s = document.querySelector('#tour-spot').getBoundingClientRect(), c = document.querySelector('#tour-card').getBoundingClientRect(); return s.bottom <= c.top + 1 && s.height >= 60; })()"))) fail("tour highlight runs under the card or is too small to see");
 await click("#tour-skip");
 await js("localStorage.setItem('pm-notour', '1')");
 // the bare link opens the welcome page even when logged in, with a way to carry on
@@ -118,6 +123,19 @@ await type("#login-pw", "demo");
 await click("#login-btn");
 await until("document.querySelectorAll('.item').length === 3", "3 work-list items");
 await narrow("work-list");
+// phone header: the navigation buttons share one row and have equal width
+if (!(await js("(() => { const b = [...document.querySelectorAll('#nav .navbtn')].filter(e => e.getClientRects().length); const tops = b.map(e => Math.round(e.getBoundingClientRect().top)), w = b.map(e => Math.round(e.getBoundingClientRect().width)); return b.length >= 2 && Math.max(...tops) - Math.min(...tops) <= 2 && Math.max(...w) - Math.min(...w) <= 2; })()"))) fail("phone header buttons are not one even row");
+// summary tiles on the work-list
+if (!(await js("document.querySelectorAll('.stats > div').length === 4 && document.querySelector('.stats b').innerText === '3'"))) fail("work-list summary tiles missing or wrong");
+// the running news ticker moves, and can be paused
+if (!(await js("getComputedStyle(document.querySelector('.ticker .belt')).animationName === 'belt'"))) fail("news ticker is not running");
+await click("#tick-pause");
+if (!(await js("getComputedStyle(document.querySelector('.ticker .belt')).animationPlayState === 'paused'"))) fail("news ticker did not pause");
+await click("#tick-pause");
+// text size controls
+await click("#sz-up");
+if (!(await js("document.documentElement.style.fontSize === '17px'"))) fail("larger text did not apply");
+await click("#sz-reset");
 if (!(await js("!!document.querySelector('.band.list') && getComputedStyle(document.querySelector('.band.list')).backgroundImage.includes('banner-list.jpg')"))) fail("work-list photo band missing");
 // a tapped common question answers at once from the vetted list (no Lyzr)
 await until("document.querySelectorAll('#faq button.q').length === 4", "four popular questions listed");
@@ -173,6 +191,11 @@ if (!(await js("['a[href=\"#/worklist\"].btn', 'a[href$=\"/history\"].btn'].ever
 // the case summary header lines up with the steps below it and names the next step
 if (!(await js("(() => { const b = document.querySelector('.casehead').getBoundingClientRect(), s = document.querySelector('#s-consent').getBoundingClientRect(); return Math.abs(b.left - s.left) < 2 && Math.abs(b.right - s.right) < 2; })()"))) fail("case summary is not aligned with the sections");
 if (!(await js("document.querySelector('.nextup b').innerText.includes('Enter the family')"))) fail("case summary does not name the next step");
+// back button first and at the top-left, above the summary card
+if (!(await js("(() => { const back = document.querySelector('.crumbs a'), card = document.querySelector('.casehead'); return back.getBoundingClientRect().left < 24 && back.getBoundingClientRect().bottom <= card.getBoundingClientRect().top + 1; })()"))) fail("back button is not at the top-left above the summary");
+// form boxes in a row share edges: no overlap, nothing past the card edge
+if (!(await js("(() => { const d = document.querySelector('#d-date').getBoundingClientRect(), r = document.querySelector('#d-rel').getBoundingClientRect(), s = document.querySelector('#s-family').getBoundingClientRect(); const overlap = !(d.right <= r.left + 1 || r.right <= d.left + 1 || d.bottom <= r.top + 1 || r.bottom <= d.top + 1); return !overlap && d.right <= s.right && r.right <= s.right; })()"))) fail("date and religion boxes overlap or overflow");
+if (!(await js("['d-will', 'd-anc', 'd-dis'].every(id => document.getElementById(id).closest('label').getBoundingClientRect().height < 60)"))) fail("checkbox options are not compact");
 if (!(await js("document.querySelector('#guide-btn').innerText.toLowerCase().includes('tour')"))) fail("tour button is not labelled as a tour");
 await js("document.querySelector('#s-family').scrollIntoView()");
 await shot("2-family");
@@ -223,7 +246,7 @@ if (!(await js("document.querySelector('#s-family .sum').innerText.includes('chi
 const head = await js(`fetch(document.querySelector('#pack-link').href).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b).slice(0, 4)))`);
 if (head !== "%PDF") fail(`pack is not a PDF: ${head}`);
 await click("#visit-btn");
-await until("(document.querySelector('.crumbs .chip') || {innerText: ''}).innerText.includes('Visit done')", "visit done stage");
+await until("(document.querySelector('.casehead .chip') || {innerText: ''}).innerText.includes('Visit done')", "visit done stage");
 console.log("ok full case", cid);
 
 // 3. offline family save is kept on the phone and sent once when back online

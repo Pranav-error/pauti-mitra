@@ -93,6 +93,8 @@ async function worklist() {
   const stages = Object.keys(STAGE_KN);
   view().innerHTML = `<div class="band list"><div><b>ನಮಸ್ಕಾರ · Welcome${ME.name ? ", " + esc(ME.name) : ""}</b><span>Families to visit, and answers to common questions</span></div>
       <a class="photo-credit" href="https://in.pinterest.com/pin/853221091918612827/" target="_blank" rel="noopener">Illustrative photo · via Pinterest</a></div>
+    <div class="stats" aria-label="Summary">${(() => { const it = r.items, fresh = it.filter(i => !i.stage || i.stage === "new").length, late = it.filter(i => ["papers_ready", "visit_done", "in_progress", "other_transfer", "done"].includes(i.stage)).length;
+      return [["Families", it.length], ["Not started", fresh], ["In progress", it.length - fresh - late], ["Papers made or later", late]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join(""); })()}</div>
     <div class="split"><section><h2>ಕೆಲಸದ ಪಟ್ಟಿ / Work-list</h2>
     <div class="row"><label>ಗ್ರಾಮ / Village<select id="f-vil"><option value="">ಎಲ್ಲ / all</option>${villages.map(v => `<option ${q.get("village") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
     <label>ಹಂತ / Stage<select id="f-stage"><option value="">ಎಲ್ಲ / all</option>${stages.map(s => `<option value="${s}" ${q.get("stage") === s ? "selected" : ""}>${esc(STAGE_KN[s])} · ${esc(STAGE_EN[s])}</option>`).join("")}</select></label></div>
@@ -257,14 +259,14 @@ async function caseView(cid) {
   const n = AFTER[c.stage] ?? 0, d = c.deceased || {}, L = c.land || {};
   const lock = step => (n >= step ? "" : "locked");
   view().innerHTML = `
+  <div class="crumbs"><a class="btn ghost small" href="#/worklist">← ಪಟ್ಟಿ / Work-list</a><a class="btn ghost small push" href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></div>
   <div class="casehead">
-    <div class="who"><b>${esc(d.name || "New case")}</b>${d.date_of_death ? `<span>died ${esc(d.date_of_death)}</span>` : ""}</div>
+    <div class="who"><b>${esc(d.name || "ಹೊಸ ಪ್ರಕರಣ · New case")}</b>${d.date_of_death ? `<span>died ${esc(d.date_of_death)}</span>` : ""}<span class="casenum">Case ${esc(c.id)}</span>${chip(c.stage)}</div>
     <div class="facts">${[L.village ? `Land: ${esc(L.village)}, survey ${esc(L.survey)}${L.hissa ? "/" + esc(L.hissa) : ""}` : "",
       c.children.length ? `${c.children.length} child${c.children.length > 1 ? "ren" : ""}${c.spouse ? " and a spouse" : ""}` : ""].filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>
     <div class="nextup"><div><small>Next step</small><b>${esc(NEXT_STEP[Math.min(n, 7)])}</b></div>
       ${n < 7 ? `<button id="goto-step" type="button">Go to this step</button>` : ""}</div>
   </div>
-  <div class="crumbs"><a class="btn ghost small" href="#/worklist">← ಪಟ್ಟಿ / Work-list</a><span class="casename">ಪ್ರಕರಣ / Case ${esc(c.id)}</span>${chip(c.stage)}<a class="btn ghost small push" href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></div>
   <ol class="steps" aria-label="Progress">${["Consent", "Family", "Land", "Check", "Read back", "Papers"].map((t, i) => `<li class="${n > i ? "done" : n === i ? "now" : ""}">${t}</li>`).join("")}</ol>
   ${c.review_reason ? `<p class="err card">ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲಿಸಬೇಕು / Revenue office must review: ${esc(c.review_reason)}</p>` : ""}
   <section id="s-consent">
@@ -569,11 +571,15 @@ function startTour(kind) {
     ov.classList.toggle("full", !el);
     const W = innerWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
     if (!el) { card.style.left = Math.max(12, (W - cw) / 2) + "px"; card.style.top = Math.max(12, (H - ch) / 3) + "px"; return; }
-    const r = el.getBoundingClientRect(), pad = 6;
-    Object.assign(spot.style, {top: r.top - pad + "px", left: r.left - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px"});
+    const r = el.getBoundingClientRect(), pad = 6, small = W <= 640;
     const below = r.bottom + 16 + ch < H, above = r.top - 16 - ch > 0;
+    const cardTop = small ? H - ch - 12 : (below ? r.bottom + 16 : above ? r.top - 16 - ch : Math.max(12, H - ch - 12));
     card.style.left = Math.min(Math.max(12, r.left), Math.max(12, W - cw - 12)) + "px";
-    card.style.top = (below ? r.bottom + 16 : above ? r.top - 16 - ch : Math.max(12, H - ch - 12)) + "px";
+    card.style.top = cardTop + "px";
+    // never highlight under the card: a tall step is clipped to the part you can actually see above it
+    let h = r.height + pad * 2;
+    if (r.top - pad < cardTop && r.bottom + pad > cardTop - 10) h = Math.max(48, cardTop - 10 - (r.top - pad));
+    Object.assign(spot.style, {top: r.top - pad + "px", left: r.left - pad + "px", width: r.width + pad * 2 + "px", height: h + "px"});
   };
   const render = () => {
     const st = steps[i], el = st.el && st.el();
@@ -582,7 +588,7 @@ function startTour(kind) {
     $("tour-b").textContent = st.b;
     $("tour-back").hidden = i === 0;
     $("tour-next").textContent = i === steps.length - 1 ? (st.last || "Done") : "Next";
-    if (el) window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + scrollY - 88), behavior: "instant"});
+    if (el) window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + scrollY - (innerWidth <= 640 ? 20 : 88)), behavior: "instant"});
     place();
     $("tour-next").focus({preventScroll: true});
   };
@@ -616,6 +622,13 @@ function startTour(kind) {
   render();
 }
 window.addEventListener("hashchange", () => endTour(false));
+$("tick-pause").onclick = () => { const t = $("ticker"), on = t.classList.toggle("paused"); $("tick-pause").setAttribute("aria-pressed", String(on)); $("tick-pause").textContent = on ? "Play" : "Pause"; };
+const SIZE_KEY = "pm-text-size";
+const setSize = px => { document.documentElement.style.fontSize = px + "px"; localStorage.setItem(SIZE_KEY, String(px)); };
+setSize(Number(localStorage.getItem(SIZE_KEY)) || 16);
+$("sz-down").onclick = () => setSize(Math.max(14, Number(localStorage.getItem(SIZE_KEY)) - 1));
+$("sz-up").onclick = () => setSize(Math.min(22, Number(localStorage.getItem(SIZE_KEY)) + 1));
+$("sz-reset").onclick = () => setSize(16);
 new MutationObserver(polish).observe($("view"), {childList: true});   // every re-render (save, check, reload) gets the Kannada/English heading split
 
 // ---------- router ----------
