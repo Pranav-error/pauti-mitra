@@ -6,9 +6,10 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 
 **Live demo:** https://pauti-mitra-demo.onrender.com (log in with `demo` / `demo`; made-up records only; the first visit can take a minute to wake the free server).
 
-[![Pauti Mitra launch film preview, click for the full 2:35 film with sound](docs/screenshots/film-preview.gif)](demo-video/videos/PautiMitra-launch-film.mp4)
-
-*Preview (silent). Click it for the full film with narration and music.*
+<p align="center">
+  <a href="demo-video/videos/PautiMitra-launch-film.mp4"><img src="docs/screenshots/film-preview.gif" alt="Pauti Mitra launch film preview" width="100%"></a>
+  <br><em>Silent preview. Click for the full 2:35 film with narration and music.</em>
+</p>
 
 **Videos:** [launch film](demo-video/videos/PautiMitra-launch-film.mp4) (2:35, narrated) and a [captioned walkthrough](demo-video/videos/PautiMitra-walkthrough-captioned.mp4) (3:06). The WhatsApp scene in the launch film is a simulated preview; WhatsApp is not connected to a live number yet. Scenarios and numbers in the film are labelled as such; records shown are made up.
 
