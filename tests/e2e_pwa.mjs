@@ -145,8 +145,16 @@ await type("#ask-q", "zzzz");
 await until("document.querySelectorAll('#faq button.q').length === 0 && document.querySelector('#faq').innerText.includes('No vetted question')", "no match message");
 await type("#ask-q", "");
 await until("document.querySelectorAll('#faq button.q').length === 4", "popular questions back");
+// "Ask in my own words" with nothing typed must say so, not do nothing
+await click("#ask-btn");
+await until("document.querySelector('#o-ask').innerText.includes('Type a question first')", "message when asking with an empty box");
+if (!(await js("document.activeElement && document.activeElement.id === 'ask-q'"))) fail("empty ask did not focus the question box");
 await js("document.querySelector('#faq button.q[data-id=documents]').click()");
 await until("document.querySelector('#o-ask').innerText.includes('ನಾಡಕಚೇರಿ') && document.querySelector('#ask-audio')", "instant answer to a tapped question", 8000);
+// a spoken answer is reached by a Listen button (phones block audio that starts by itself)
+if (!(await visible("#listen-btn"))) fail("no Listen button on the answer");
+await click("#listen-btn");
+await until("document.querySelector('#listen-note').innerText !== ''  || !document.querySelector('#ask-audio').paused || document.querySelector('#ask-audio').readyState > 0", "Listen button reacts");
 await js("document.querySelector('#faq').scrollIntoView()");
 await shot("ask");
 await type("#ask-q", "ದಾಖಲೆಗಳು ಏನು ಬೇಕು?");

@@ -105,6 +105,7 @@ async function worklist() {
     <div id="faq" class="faq" aria-live="polite"></div>
     <div class="actions"><button id="ask-btn" type="button">ನನ್ನ ಮಾತುಗಳಲ್ಲಿ ಕೇಳಿ / Ask in my own words</button>
     <button id="mic-btn" type="button" class="ghost" hidden><i class="dot"></i><span>ಮಾತನಾಡಿ ಕೇಳಿ / Speak your question</span></button></div>
+    <p class="muted hint">Speak in Kannada, one question at a time. English words may be misheard.</p>
     <div class="out" id="o-ask"></div></section></div>`;
   for (const it of r.items) {
     const b = document.createElement("button");
@@ -124,7 +125,8 @@ async function worklist() {
     show("o-ask", (heard ? `<p class="muted">ನೀವು ಕೇಳಿದ್ದು / You asked: ${esc(heard)}</p>` : "") +
       (r.id ? `<p class="muted">ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ / Answering: <b>${esc(r.question_kn)}</b></p>` : "") +
       `<p class="say">${esc(r.say_kn)}</p>` +
-      (r.audio_url ? `<audio id="ask-audio" controls preload="none" src="${esc(r.audio_url)}"></audio>` : "") +
+      (r.audio_url ? `<div class="listen"><button id="listen-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>ಉತ್ತರ ಕೇಳಿ / Listen to the answer</button><span id="listen-note" class="muted"></span>
+        <audio id="ask-audio" preload="auto" src="${esc(r.audio_url)}"></audio></div>` : "") +
       (r.id ? `<p>${esc(r.answer)}</p><p class="muted">${esc(r.source)}</p>` : `<p class="muted">This tool answers questions about the inheritance process: documents, how long it takes, who is an heir, where to apply. Try one of the popular questions above, or ask at the Nadakacheri.</p>`));
   };
   const FIRST = ["documents", "how-long", "what-is-pouthi", "married-daughter"];   // what a first-time visitor asks first
@@ -155,9 +157,20 @@ async function worklist() {
     };
   }).catch(() => {});
   const status = msg => show("o-ask", `<p class="status"><span class="spin"></span>${esc(msg)}</p>`);
+  // phones only play sound that starts from a tap, so the Listen button is the way in; autoplay is a bonus where allowed
+  $("o-ask").addEventListener("click", e => {
+    const b = e.target.closest("#listen-btn");
+    if (!b) return;
+    const a = $("ask-audio"), note = $("listen-note");
+    note.textContent = "Loading the voice…";
+    a.onerror = () => { note.textContent = "The voice is not available right now. The text above is the full answer."; };
+    a.onplaying = () => { note.textContent = ""; };
+    a.currentTime = 0;
+    a.play().catch(() => { note.textContent = "Could not play the voice. Check that the phone is not on silent, then tap again."; });
+  });
   $("ask-btn").onclick = async () => {
     const q = $("ask-q").value.trim();
-    if (!q) return;
+    if (!q) { show("o-ask", `<p class="err">Type a question first, or tap one of the popular questions above.</p>`); $("ask-q").focus(); return; }
     status("Finding the answer. This can take up to 30 seconds.");
     answer(await post("/api/ask", {question: q}));
   };
@@ -187,7 +200,7 @@ async function worklist() {
         const d = await r.json().catch(() => ({error: `error ${r.status}`}));
         answer(r.ok ? d : {error: d.error || d.detail || `error ${r.status}`}, d.transcript);
         if (r.ok && !d.transcript) $("o-ask").insertAdjacentHTML("afterbegin", `<p class="err">We could not hear a question. Speak closer to the microphone and try again.</p>`);
-        if (r.ok && d.audio_url) $("ask-audio")?.play().catch(() => {});
+        if (r.ok && d.audio_url) $("ask-audio")?.play().catch(() => {});   // may be blocked on a phone: the Listen button covers that
       };
       rec.start();
       rec.limit = setTimeout(() => rec && rec.stop(), 30000);
