@@ -88,7 +88,14 @@ def create_app(settings, adapters=None) -> FastAPI:
     def healthz():
         return {"ok": True}
 
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    class NoCacheStatic(StaticFiles):
+        """Always revalidate (the ETag makes that cheap): without this a phone kept an old stylesheet for hours next to a new page."""
+        async def get_response(self, path, scope):
+            r = await super().get_response(path, scope)
+            r.headers["Cache-Control"] = "no-cache"
+            return r
+
+    app.mount("/static", NoCacheStatic(directory=STATIC), name="static")
 
     @app.get("/")
     def index():

@@ -1,5 +1,5 @@
 // App shell offline (cache-first). Never caches /api: case data stays on the server, drafts live in localStorage.
-const CACHE = "pm-shell-v1";
+const CACHE = "pm-shell-v2";
 const SHELL = ["/", "/static/app.js", "/static/styles.css", "/static/manifest.webmanifest", "/static/icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
@@ -8,8 +8,8 @@ self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api") || u.pathname === "/webhook") return;
   // network first so updates arrive; the cache is the offline fallback
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, {cache: "no-cache"}).then(r => {
     if (r.ok && SHELL.includes(u.pathname)) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
-  }).catch(() => caches.match(e.request).then(r => r || caches.match("/"))));
+  }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match("/"))));
 });
