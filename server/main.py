@@ -29,15 +29,15 @@ def seed_samples(app):
         return cid
 
     # Ramappa: a full case up to the family's "yes", so the papers step is next
-    a = start(items[0], {"deceased_name": "ರಾಮಪ್ಪ", "date_of_death": "2025-03-12", "spouse": "ಲಕ್ಷ್ಮಮ್ಮ",
-                         "children": [kid("ರವಿ", "M"), kid("ಸುಜಾತ", "F"),
-                                      kid("ಮಂಜು", "M", False, spouse="ಗೀತಾ", children=[kid("ಅನಿಲ್", "M")])]})
+    a = start(items[0], {"deceased_name": "ರಾಮಪ್ಪ (Ramappa)", "date_of_death": "2025-03-12", "spouse": "ಲಕ್ಷ್ಮಮ್ಮ (Lakshmamma)",
+                         "children": [kid("ರವಿ (Ravi)", "M"), kid("ಸುಜಾತ (Sujata)", "F"),
+                                      kid("ಮಂಜು (Manju)", "M", False, spouse="ಗೀತಾ (Geeta)", children=[kid("ಅನಿಲ್ (Anil)", "M")])]})
     c.post(f"/api/cases/{a}/land", json={"village": "ದೊಡ್ಡಮಸ್ಕಲ್", "survey": "16", "hissa": "1"})
     for step in ("blockers", "heirs", "readback", "confirm"):
         c.post(f"/api/cases/{a}/{step}", json={})
     # Siddamma: family saved, with two daughters (one married), land step next
-    start(items[1], {"deceased_name": "ಸಿದ್ದಮ್ಮ", "deceased_sex": "F", "date_of_death": "2025-06-02",
-                     "children": [kid("ಶಿವು", "M"), kid("ಲಕ್ಷ್ಮೀ", "F"), kid("ಭಾರತಿ", "F")]})
+    start(items[1], {"deceased_name": "ಸಿದ್ದಮ್ಮ (Siddamma)", "deceased_sex": "F", "date_of_death": "2025-06-02",
+                     "children": [kid("ಶಿವು (Shivu)", "M"), kid("ಲಕ್ಷ್ಮೀ (Lakshmi)", "F"), kid("ಭಾರತಿ (Bharati)", "F")]})
 
 
 if settings.adapters == "demo":

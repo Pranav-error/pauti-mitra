@@ -38,7 +38,7 @@ def seed_demo(engine):
         if c.execute(sa.select(db.users.c.id).where(db.users.c.phone == "demo")).first():
             return
     auth.add_user(engine, name="Demo officer", phone="demo", role="officer", password="demo", villages=["DEMO"])
-    demo = "village_code,survey,hissa,owner_name\nDEMO,16,1,ರಾಮಪ್ಪ (ಮಾದರಿ)\nDEMO,23,2,ಸಿದ್ದಮ್ಮ (ಮಾದರಿ)\nDEMO,41,1,ಹನುಮಯ್ಯ (ಮಾದರಿ)\n"
+    demo = "village_code,survey,hissa,owner_name\nDEMO,16,1,ರಾಮಪ್ಪ · Ramappa (sample)\nDEMO,23,2,ಸಿದ್ದಮ್ಮ · Siddamma (sample)\nDEMO,41,1,ಹನುಮಯ್ಯ · Hanumayya (sample)\n"
     import_worklist(engine, demo.encode(), source="demo")
 
 

@@ -52,7 +52,7 @@ window.addEventListener("online", syncDrafts);
 // ---------- screens ----------
 async function login() {
   const cfg = await get("/api/public-config");
-  view().innerHTML = `<div class="start"><section class="hero"><h2>ಪೌತಿ ಮಿತ್ರ · Pauti Mitra</h2>
+  view().innerHTML = `<div class="start"><section class="hero"><img class="hero-logo" src="/static/img/logo.svg" width="56" height="56" alt=""><h2>ಪೌತಿ ಮಿತ್ರ · Pauti Mitra</h2>
     <p class="tag">Inherited land, in the right names. In Kannada.</p>
     <ul><li><b>Every heir counted</b>, daughters too, shares worked out by tested code</li>
     <li><b>Problems found before the visit</b>: court cases and pending sales</li>
@@ -64,7 +64,17 @@ async function login() {
     <label>ಪಾಸ್‌ವರ್ಡ್ / Password<input id="login-pw" type="password" autocomplete="current-password"></label></div>
     <button id="login-btn" type="button">ಒಳಗೆ / Log in</button>
     ${cfg.demo ? `<p class="muted">Demo data only (made-up records). Log in with phone <b>demo</b>, password <b>demo</b>.</p>` : ""}
-    <div class="out" id="o-login"></div></section></div>`;
+    <div class="out" id="o-login"></div></section>
+    <div class="flow" aria-label="How it works"><div><b>Family</b><span>every child, daughters too</span></div><i></i>
+      <div><b>Land</b><span>court cases and pending sales</span></div><i></i>
+      <div><b>Heirs and shares</b><span>worked out by tested code</span></div><i></i>
+      <div><b>Papers</b><span>one pack for the visit</span></div></div></div>`;
+  // already logged in (a session cookie lasts 12 hours): offer to carry on instead of showing the welcome page as a dead end
+  fetch("/api/me").then(r => r.ok ? r.json() : null).then(me => {
+    if (!me || me.error || !document.querySelector(".hero ul")) return;
+    document.querySelector(".hero ul").insertAdjacentHTML("afterend", `<button id="continue-btn" type="button">Continue to the work-list · ಮುಂದುವರಿಸಿ</button> `);
+    $("continue-btn").onclick = () => { location.hash = "#/worklist"; };
+  }).catch(() => {});
   const go = async () => {
     const r = await post("/api/login", {phone: $("login-phone").value.trim(), password: $("login-pw").value});
     if (r.error) return show("o-login", r.error, true);
@@ -336,9 +346,9 @@ async function caseView(cid) {
   if (ME && ME.demo) {   // judges can't realistically type names: one tap fills a made-up family and land
     $("family-btn").insertAdjacentHTML("beforebegin", `<button id="example-family" type="button" class="ghost">Fill an example family · ಮಾದರಿ ತುಂಬಿ</button>`);
     $("example-family").onclick = () => {
-      $("d-name").value = "ರಾಮಪ್ಪ"; $("d-sex").value = "M"; $("d-spouse").value = "ಲಕ್ಷ್ಮಮ್ಮ"; $("d-date").value = "2025-03-12";
+      $("d-name").value = "ರಾಮಪ್ಪ (Ramappa)"; $("d-sex").value = "M"; $("d-spouse").value = "ಲಕ್ಷ್ಮಮ್ಮ (Lakshmamma)"; $("d-date").value = "2025-03-12";
       $("kids").innerHTML = "";
-      [{name: "ರವಿ", sex: "M"}, {name: "ಸುಜಾತ", sex: "F"}, {name: "ಮಂಜು", sex: "M", alive: false, spouse: "ಗೀತಾ", children: [{name: "ಅನಿಲ್", sex: "M"}]}].forEach(k => personBox($("kids"), k));
+      [{name: "ರವಿ (Ravi)", sex: "M"}, {name: "ಸುಜಾತ (Sujata)", sex: "F"}, {name: "ಮಂಜು (Manju)", sex: "M", alive: false, spouse: "ಗೀತಾ (Geeta)", children: [{name: "ಅನಿಲ್ (Anil)", sex: "M"}]}].forEach(k => personBox($("kids"), k));
     };
     $("land-btn").insertAdjacentHTML("beforebegin", `<button id="example-land" type="button" class="ghost">Fill example land · ಮಾದರಿ ತುಂಬಿ</button>`);
     $("example-land").onclick = () => { $("l-vil").value = "ದೊಡ್ಡಮಸ್ಕಲ್"; $("l-sur").value = "16"; $("l-his").value = "1"; };
@@ -573,7 +583,7 @@ new MutationObserver(polish).observe($("view"), {childList: true});   // every r
 // ---------- router ----------
 async function route() {
   const h = location.hash || "#/worklist";
-  if (h.startsWith("#/login")) { $("nav").hidden = true; return login(); }
+  if (!location.hash || h.startsWith("#/login")) { $("nav").hidden = true; return login(); }   // the bare link always opens the welcome page
   if (!ME) {
     const me = await get("/api/me").catch(() => null);
     if (!me || me.error) return;   // call() already sent us to #/login

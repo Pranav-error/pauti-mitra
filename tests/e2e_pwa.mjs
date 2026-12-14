@@ -98,6 +98,12 @@ await click("#guide-btn");
 await until("!!document.querySelector('#tour-card')", "tour from the Guide button");
 await click("#tour-skip");
 await js("localStorage.setItem('pm-notour', '1')");
+// the bare link opens the welcome page even when logged in, with a way to carry on
+await cdp("Page.navigate", { url: `${BASE}/` });
+await until("!!document.querySelector('#continue-btn') && !!document.querySelector('#demo-btn')", "welcome page with Continue when logged in");
+if (!(await js("document.querySelector('#nav').hidden === true"))) fail("nav visible on the welcome page");
+await click("#continue-btn");
+await until("document.querySelectorAll('.item').length === 3", "work-list after Continue");
 await click("#logout-btn");
 await until("!!document.querySelector('#login-phone')", "login form again");
 await type("#login-phone", "demo");
@@ -147,7 +153,7 @@ async function openItem(n) {
 const cid = await openItem(0);
 // demo helper for judges: one tap fills an example family (3 children, one died leaving a child); then put the test's own values back
 await click("#example-family");
-if (!(await js("document.querySelectorAll('#kids > .person').length === 3 && document.querySelector('#d-name').value === 'ರಾಮಪ್ಪ'"))) fail("example family did not fill");
+if (!(await js("document.querySelectorAll('#kids > .person').length === 3 && document.querySelector('#d-name').value === 'ರಾಮಪ್ಪ (Ramappa)'"))) fail("example family did not fill");
 await click("#example-land");
 if (!(await js("document.querySelector('#l-sur').value === '16'"))) fail("example land did not fill");
 await js("document.querySelector('#kids').innerHTML = ''; document.querySelector('#add-kid').click()");
