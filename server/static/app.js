@@ -196,7 +196,8 @@ async function caseView(cid) {
   const n = AFTER[c.stage] ?? 0, d = c.deceased || {}, L = c.land || {};
   const lock = step => (n >= step ? "" : "locked");
   view().innerHTML = `
-  <p><a href="#/worklist">← ಪಟ್ಟಿ / Work-list</a> · ಪ್ರಕರಣ / Case ${esc(c.id)} · ${chip(c.stage)} · <a href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></p>
+  <p class="crumbs"><a href="#/worklist">← ಪಟ್ಟಿ / Work-list</a> <span>ಪ್ರಕರಣ / Case ${esc(c.id)}</span> ${chip(c.stage)} <a href="#/case/${esc(c.id)}/history">ಇತಿಹಾಸ / History</a></p>
+  <ol class="steps" aria-label="Progress">${["Consent", "Family", "Land", "Check", "Read back", "Papers"].map((t, i) => `<li class="${n > i ? "done" : n === i ? "now" : ""}">${t}</li>`).join("")}</ol>
   ${c.review_reason ? `<p class="err card">ಕಂದಾಯ ಕಚೇರಿ ಪರಿಶೀಲಿಸಬೇಕು / Revenue office must review: ${esc(c.review_reason)}</p>` : ""}
   <section id="s-consent">
     <h2>1. ಒಪ್ಪಿಗೆ / Consent</h2>
@@ -390,6 +391,113 @@ async function dashboard() {
     ${(d.unanswered || []).map(u => `<p>${esc(u.count)} × ${esc(u.question)}</p>`).join("") || `<p class="muted">ಯಾವುದೂ ಇಲ್ಲ / none</p>`}</section>`;
 }
 
+
+// ---------- bilingual headings: Kannada first, English underneath ----------
+function polish() {
+  document.querySelectorAll("#view h2").forEach(h => {
+    const t = h.firstChild;
+    if (!t || t.nodeType !== 3 || h.querySelector(".en")) return;
+    const i = t.nodeValue.indexOf(" / ");
+    if (i < 0) return;
+    const en = document.createElement("span");
+    en.className = "en";
+    en.textContent = t.nodeValue.slice(i + 3);
+    t.nodeValue = t.nodeValue.slice(0, i);
+    h.insertBefore(en, t.nextSibling);
+  });
+}
+
+// ---------- guided tour (first login, replay with the Guide button) ----------
+const sec = id => () => $(id);
+const TOUR = {
+  list: [
+    {t: "Welcome to Pauti Mitra", b: "A village officer's tool that prepares a family's inheritance papers before the visit. This short tour shows what each part does. Every record here is made up."},
+    {el: () => $("items"), t: "ಕೆಲಸದ ಪಟ್ಟಿ · Work-list", b: "Families to visit, taken from the government's list of land records that still show a dead owner. Each row shows how far its case has got."},
+    {el: () => $("ask-q") && $("ask-q").closest("section"), t: "Ask about the process", b: "Type or speak a question. It returns one of 23 vetted answers, never generated text. An answer can take around 30 seconds."},
+    {el: () => document.querySelector("#items .item"), t: "Open a family", b: "Next opens the first family so you can walk through a case.", last: "Open a family"},
+  ],
+  case: [
+    {el: sec("s-consent"), t: "1. Consent", b: "Nothing is saved until the family agrees."},
+    {el: sec("s-family"), t: "2. Family", b: "Every child, married daughters too, so no heir is left out."},
+    {el: sec("s-land"), t: "3. Land", b: "Finds the survey number on Bhoomi. In this demo the record is made up."},
+    {el: sec("s-check"), t: "4. Blockers and heirs", b: "Live checks for court cases and pending sales, then each heir's exact share. Rules written as tested code, not guessed by AI."},
+    {el: sec("s-confirm"), t: "5. Read back", b: "The officer reads the result aloud and the family says yes before any papers are made."},
+    {el: sec("s-papers"), t: "6. Papers", b: "One PDF pack for the visit: heirs and shares, blockers, checklist, family tree and an affidavit draft."},
+  ],
+};
+const tkey = k => `pm-tour:v1:${(ME && (ME.phone || ME.id)) || "u"}:${k}`;
+let tourEnd = null;
+function endTour(markAll) {
+  if (tourEnd) { tourEnd(markAll); tourEnd = null; }
+}
+function maybeTour(kind) {
+  if (localStorage.getItem("pm-notour") || localStorage.getItem(tkey(kind))) return;
+  startTour(kind);
+}
+function startTour(kind) {
+  endTour(false);
+  const steps = TOUR[kind].filter(s => !s.el || s.el());
+  if (!steps.length) return;
+  let i = 0;
+  const ov = document.createElement("div");
+  ov.id = "tour";
+  ov.innerHTML = `<div id="tour-spot"></div><div id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-t">
+    <p id="tour-n"></p><h3 id="tour-t"></h3><p id="tour-b"></p>
+    <div class="tour-actions"><button id="tour-skip" type="button">Skip tour</button><button class="ghost small" id="tour-back" type="button">Back</button><button class="small" id="tour-next" type="button">Next</button></div></div>`;
+  document.body.append(ov);
+  const card = $("tour-card"), spot = $("tour-spot");
+  const place = () => {
+    const st = steps[i], el = st.el && st.el();
+    ov.classList.toggle("full", !el);
+    const W = innerWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+    if (!el) { card.style.left = Math.max(12, (W - cw) / 2) + "px"; card.style.top = Math.max(12, (H - ch) / 3) + "px"; return; }
+    const r = el.getBoundingClientRect(), pad = 6;
+    Object.assign(spot.style, {top: r.top - pad + "px", left: r.left - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px"});
+    const below = r.bottom + 16 + ch < H, above = r.top - 16 - ch > 0;
+    card.style.left = Math.min(Math.max(12, r.left), Math.max(12, W - cw - 12)) + "px";
+    card.style.top = (below ? r.bottom + 16 : above ? r.top - 16 - ch : Math.max(12, H - ch - 12)) + "px";
+  };
+  const render = () => {
+    const st = steps[i], el = st.el && st.el();
+    $("tour-n").textContent = `${i + 1} of ${steps.length}`;
+    $("tour-t").textContent = st.t;
+    $("tour-b").textContent = st.b;
+    $("tour-back").hidden = i === 0;
+    $("tour-next").textContent = i === steps.length - 1 ? (st.last || "Done") : "Next";
+    if (el) window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + scrollY - 88), behavior: "instant"});
+    place();
+    $("tour-next").focus({preventScroll: true});
+  };
+  const finish = markAll => {
+    removeEventListener("resize", place); removeEventListener("keydown", keys, true);
+    ov.remove();
+    localStorage.setItem(tkey(kind), "1");
+    if (markAll) Object.keys(TOUR).forEach(k => localStorage.setItem(tkey(k), "1"));
+  };
+  const keys = e => {
+    if (e.key === "Escape") { endTour(true); return; }
+    if (e.key !== "Tab") return;
+    const f = [...card.querySelectorAll("button")].filter(b => !b.hidden);
+    const at = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[(at + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+  };
+  tourEnd = finish;
+  addEventListener("resize", place);
+  addEventListener("keydown", keys, true);
+  $("tour-back").onclick = () => { i--; render(); };
+  $("tour-skip").onclick = () => endTour(true);
+  $("tour-next").onclick = () => {
+    if (i < steps.length - 1) { i++; render(); return; }
+    const last = steps[i], open = last.last && document.querySelector("#items .item");
+    endTour(false);
+    if (open) open.click();
+  };
+  render();
+}
+window.addEventListener("hashchange", () => endTour(false));
+new MutationObserver(polish).observe($("view"), {childList: true});   // every re-render (save, check, reload) gets the Kannada/English heading split
+
 // ---------- router ----------
 async function route() {
   const h = location.hash || "#/worklist";
@@ -402,10 +510,14 @@ async function route() {
   $("nav").hidden = false;
   $("nav-dash").hidden = !["supervisor", "admin"].includes(ME.role);
   const m = h.match(/^#\/case\/(\d+)(\/history)?/);
-  if (m) return m[2] ? history(m[1]) : caseView(m[1]);
-  if (h.startsWith("#/dashboard")) return dashboard();
-  return worklist();
+  const kind = m ? (m[2] ? null : "case") : h.startsWith("#/dashboard") ? null : "list";
+  $("guide-btn").hidden = !kind;
+  if (m) await (m[2] ? history(m[1]) : caseView(m[1]));
+  else if (h.startsWith("#/dashboard")) await dashboard();
+  else await worklist();
+  if (kind) maybeTour(kind);
 }
+$("guide-btn").onclick = () => startTour(location.hash.startsWith("#/case/") ? "case" : "list");
 $("logout-btn").onclick = async () => {
   await syncDrafts();
   if (drafts().length && $("logout-btn").dataset.sure !== "1") {   // unsent family details: warn once before dropping them

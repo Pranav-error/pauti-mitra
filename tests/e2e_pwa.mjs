@@ -55,13 +55,44 @@ const shot = async name => {
 const narrow = async where => { if (!(await js("document.documentElement.scrollWidth <= 390"))) fail(`horizontal scroll on ${where}`); };
 
 // 1. log in, see the work-list
+await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "localStorage.setItem('pm-notour', '1')" });   // the tour is tested once below; elsewhere it would sit on top of the page
 await cdp("Page.navigate", { url: `${BASE}/#/login` });
 await until("!!document.querySelector('#login-phone')", "login form");
 if (!(await js("document.body.innerText.includes('demo')"))) fail("demo login hint not shown in demo mode");
 // one tap on "Try the demo" logs straight in, no typing
 if (await js("document.querySelector('#nav').hidden") !== true) fail("nav visible before login");
+await js("localStorage.removeItem('pm-notour')");
 await click("#demo-btn");
 await until("document.querySelectorAll('.item').length === 3", "work-list after the demo button");
+// guided tour: opens by itself on first login, Skip ends it for good, the Guide button brings it back
+await until("!!document.querySelector('#tour-card')", "tour on first login");
+if (!(await js("document.querySelector('#tour-n').textContent === '1 of 4'"))) fail("tour does not start at step 1 of 4");
+await shot("tour-1");
+await click("#tour-next");
+await until("document.querySelector('#tour-n').textContent === '2 of 4' && document.querySelector('#tour-t').textContent.includes('Work-list')", "tour step 2");
+await sleep(400);
+await shot("tour-2");
+if (SHOTS) {   // the same tour on a laptop screen
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(500);
+  await shot("tour-desktop-2");
+  await click("#tour-skip");
+  await sleep(300);
+  await shot("desktop-worklist");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await js("localStorage.removeItem('pm-tour:v1:demo:list'); localStorage.removeItem('pm-tour:v1:demo:case'); location.reload()");
+  await until("!!document.querySelector('#tour-card')", "tour again after reset");
+}
+await click("#tour-skip");
+await until("!document.querySelector('#tour')", "tour closed by Skip");
+await js("location.reload()");
+await until("document.querySelectorAll('.item').length === 3", "work-list after reload");
+await sleep(600);
+if (await js("!!document.querySelector('#tour')")) fail("tour came back after Skip");
+await click("#guide-btn");
+await until("!!document.querySelector('#tour-card')", "tour from the Guide button");
+await click("#tour-skip");
+await js("localStorage.setItem('pm-notour', '1')");
 await click("#logout-btn");
 await until("!!document.querySelector('#login-phone')", "login form again");
 await type("#login-phone", "demo");
