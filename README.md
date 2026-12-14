@@ -6,7 +6,7 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 
 **Live demo:** https://pauti-mitra-demo.onrender.com (log in with `demo` / `demo`; made-up records only; the first visit can take a minute to wake the free server).
 
-*Welcome-panel photo: [Paddy stubble, Balamuri, Coorg](https://commons.wikimedia.org/wiki/File:Paddy_Stubble_Balamuri_Coorg_Feb24_A7C_09417.jpg) by Tagooty, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons. The photo file is darkened for the background.*
+*Welcome-panel photo: [Vidhana Soudha, Bengaluru](https://commons.wikimedia.org/wiki/File:Vidhana_Soudha_LE.jpg) by DeepanjanGhosh, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons. The file is resized and darkened for the background.*
 
 ---
 
