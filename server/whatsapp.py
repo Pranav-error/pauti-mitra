@@ -23,7 +23,26 @@ from server import db
 from server.cases import CaseNotFound
 
 SORRY = "ಕ್ಷಮಿಸಿ, ತಾಂತ್ರಿಕ ತೊಂದರೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ. / Sorry, a technical problem. Please try again shortly."
-ONLY = "ದಯವಿಟ್ಟು ಧ್ವನಿ ಸಂದೇಶ ಅಥವಾ ಪಠ್ಯ ಕಳುಹಿಸಿ. / Please send a voice note or text."
+WA_EXTRA = """
+
+WhatsApp format (this channel only):
+- Write the Kannada reply first. Then a blank line, then the same message in simple English, starting with "In English:".
+  When a tool gives say_kn, say it exactly in Kannada, then translate it below "In English:".
+- If your message asks a question the family can answer with yes or no, put the tag [YES_NO] on the very last line.
+  Ask only that one yes/no question in such a message.
+"""
+EN = "In English:"
+YES_NO = "[YES_NO]"
+BUTTONS = {"buttons": [{"type": "reply", "reply": {"id": "yes", "title": "ಹೌದು / Yes"}},
+                       {"type": "reply", "reply": {"id": "no", "title": "ಇಲ್ಲ / No"}}]}
+
+
+def kannada_part(reply):
+    """Voice notes speak only the Kannada; the English is for reading."""
+    return reply.split(EN)[0].strip() or reply
+
+
+ONLY = "ದಯವಿಟ್ಟು ಧ್ವನಿ ಸಂದೇಶ ಅಥವಾ ಪಠ್ಯ ಕಳುಹಿಸಿ.\n\nIn English: Please send a voice note or text."
 
 
 class Graph:
@@ -81,7 +100,7 @@ def _conversation(service, settings, wa_id):
     if r and r["case_id"]:
         return r["id"], r["case_id"], list(r["messages"] or []), r["pack_sent"]
     cid = service.create(f"wa:{h}")["id"]
-    msgs = [{"role": "system", "content": agent.SYSTEM}]
+    msgs = [{"role": "system", "content": agent.SYSTEM + WA_EXTRA}]
     vals = dict(case_id=cid, messages=msgs, pack_sent=False, updated_at=db.now(),
                 phone_enc=Fernet(settings.fernet_key.encode()).encrypt(wa_id.encode()))
     with service.engine.begin() as c:
@@ -95,6 +114,9 @@ def _conversation(service, settings, wa_id):
 
 def handle_message(service, settings, graph, wa_id, msg, sarvam, chat=agent.chat):
     kind = msg.get("type")
+    if kind == "interactive":   # a tapped Yes/No button arrives as its title
+        msg = {"type": "text", "text": {"body": (msg.get("interactive", {}).get("button_reply") or {}).get("title", "")}}
+        kind = "text"
     if kind not in ("audio", "text"):
         return graph.send(wa_id, "text", {"body": ONLY})
     conv, cid, messages, pack_sent = _conversation(service, settings, wa_id)
@@ -114,10 +136,15 @@ def handle_message(service, settings, graph, wa_id, msg, sarvam, chat=agent.chat
     reply = chat(tools, messages, sarvam, log=lambda *a: None)
     with service.engine.begin() as c:   # forget_case during the turn deletes the conversation: then nothing is saved back
         c.execute(db.conversations.update().where(db.conversations.c.id == conv).values(messages=messages, updated_at=db.now()))
-    graph.send(wa_id, "text", {"body": reply})
+    yes_no = YES_NO in reply
+    reply = reply.replace(YES_NO, "").strip()
+    if yes_no and len(reply) <= 1024:   # Meta's limit for a button message body
+        graph.send(wa_id, "interactive", {"type": "button", "body": {"text": reply}, "action": BUTTONS})
+    else:
+        graph.send(wa_id, "text", {"body": reply})
     if kind == "audio":
         out = os.path.join(settings.files_dir, f"wa-{h}-{uuid.uuid4().hex[:6]}-out.mp3")
-        voice.tts(sarvam, voice.speakable(reply), out)
+        voice.tts(sarvam, voice.speakable(kannada_part(reply)), out)
         try:
             graph.send(wa_id, "audio", {"id": graph.upload_media(open(out, "rb").read(), "audio/mpeg", "reply.mp3")})
         finally:

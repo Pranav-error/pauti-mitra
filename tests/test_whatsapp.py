@@ -114,3 +114,22 @@ def test_no_plain_phone_in_db(env):
                 assert PHONE not in json.dumps([str(v) for v in row], ensure_ascii=False), t.name
         enc = c.execute(sa.select(db.conversations.c.phone_enc)).scalar()
     assert wa.phone_of(app.state.settings, enc) == PHONE      # still reachable for replies
+
+
+def test_yes_no_buttons_and_kannada_only_voice(tmp_path, monkeypatch):
+    app = create_app(settings(tmp_path, **WA))
+    g, spoken = FakeGraph(), []
+    monkeypatch.setattr(wa.voice, "stt", lambda c, path: "ಹೌದು")
+    monkeypatch.setattr(wa.voice, "tts", lambda c, text, out: (spoken.append(text), open(out, "wb").write(b"ID3")))
+    seen = []
+
+    def chat(tools, messages, client, log=print):
+        seen.append(messages[-1]["content"])
+        return "ಸರಿನಾ?\n\nIn English: Is that okay?\n[YES_NO]"
+    turn = lambda m: wa.handle_message(app.state.service, app.state.settings, g, PHONE, m, sarvam=None, chat=chat)
+    turn({"type": "audio", "audio": {"id": "m1"}})
+    (_, kind, body), (_, kind2, _) = g.sent
+    assert kind == "interactive" and "[YES_NO]" not in body["body"]["text"] and "Is that okay?" in body["body"]["text"]
+    assert kind2 == "audio" and spoken == ["ಸರಿನಾ?"]           # voice is Kannada only, no tag
+    turn({"type": "interactive", "interactive": {"type": "button_reply", "button_reply": {"id": "yes", "title": "ಹೌದು / Yes"}}})
+    assert seen[-1] == "ಹೌದು / Yes"                            # a tapped button reaches the agent as text
