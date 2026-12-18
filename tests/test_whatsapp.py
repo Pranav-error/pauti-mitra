@@ -133,3 +133,13 @@ def test_yes_no_buttons_and_kannada_only_voice(tmp_path, monkeypatch):
     assert kind2 == "audio" and spoken == ["ಸರಿನಾ?"]           # voice is Kannada only, no tag
     turn({"type": "interactive", "interactive": {"type": "button_reply", "button_reply": {"id": "yes", "title": "ಹೌದು / Yes"}}})
     assert seen[-1] == "ಹೌದು / Yes"                            # a tapped button reaches the agent as text
+
+
+def test_clean_buttons_only_for_one_yes_no_question():
+    yes = wa.clean("ಸರಿನಾ?\n\nIn English: Is that okay?\n[YES_NO]")
+    assert yes == ("ಸರಿನಾ?\n\nIn English: Is that okay?", True)
+    assert not wa.clean("ದಿನಾಂಕ?\nIn English: What is the date of death?\n[YES_NO]")[1]          # open question
+    assert not wa.clean("x\nIn English: Is there a will? Any dispute?\n[YES_NO]")[1]                  # two questions
+    assert not wa.clean("x\nIn English: Is that okay?")[1]                                             # no tag
+    text, b = wa.clean("ಸರಿ\nIn English:\nIn English: No Class I heirs.\n[NO_YES]")                  # seen live 12-19
+    assert text == "ಸರಿ\nIn English: No Class I heirs." and not b

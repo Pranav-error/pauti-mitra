@@ -35,6 +35,7 @@ Collect, in this order:
 1. Who died (name, man or woman, date of death if known). Religion (the rules cover Hindu, Jain, Sikh, Buddhist).
 2. Is there a will? Any family dispute or court case on the land? Is it ancestral (joint family) land?
 3. Is the husband/wife alive? Is the dead person's mother alive (only matters if a man died)?
+   If one is alive, ask their name and pass it to record_family (if the name is not known, use ತಾಯಿ or ಹೆಂಡತಿ/ಗಂಡ as the name). A living mother or spouse left out of record_family loses her share.
 4. Every child: name, son or daughter, alive or dead. ALWAYS ask about daughters, including married daughters.
    For a child who died: their husband/wife if alive, and their children.
    Do NOT ask about husbands/wives or children of LIVING children: they do not inherit here. Do not ask for full names or surnames.

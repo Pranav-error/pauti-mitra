@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import queue
 import threading
 import urllib.request
@@ -28,13 +29,25 @@ WA_EXTRA = """
 WhatsApp format (this channel only):
 - Write the Kannada reply first. Then a blank line, then the same message in simple English, starting with "In English:".
   When a tool gives say_kn, say it exactly in Kannada, then translate it below "In English:".
-- If your message asks a question the family can answer with yes or no, put the tag [YES_NO] on the very last line.
-  Ask only that one yes/no question in such a message.
+- Ask one question per message. Ask will, dispute and ancestral land as three separate questions; wife and mother separately.
+- Only when the message is ONE question whose only answers are yes or no, put the tag [YES_NO] on the very last line.
+  Never use it when asking for a name, date, number, village, religion or list of people.
 """
 EN = "In English:"
-YES_NO = "[YES_NO]"
 BUTTONS = {"buttons": [{"type": "reply", "reply": {"id": "yes", "title": "ಹೌದು / Yes"}},
                        {"type": "reply", "reply": {"id": "no", "title": "ಇಲ್ಲ / No"}}]}
+
+
+YES_NO_START = ("is ", "are ", "do ", "does ", "did ", "was ", "were ", "has ", "have ", "can ", "shall ", "will ", "should ")
+
+
+def clean(reply):
+    """-> (text, show Yes/No buttons). The model's tag is only a hint: buttons also need one yes/no question in the English."""
+    tagged = bool(re.search(r"\[\s*(YES_NO|NO_YES)\s*\]", reply))
+    text = re.sub(r"\[\s*[A-Z]+(_[A-Z]+)+\s*\]", "", reply)
+    text = re.sub(rf"({EN}\s*)+", EN + " ", text).strip()
+    en = text.split(EN)[-1].strip().lower() if EN in text else ""
+    return text, tagged and en.count("?") == 1 and en.startswith(YES_NO_START)
 
 
 def kannada_part(reply):
@@ -136,8 +149,7 @@ def handle_message(service, settings, graph, wa_id, msg, sarvam, chat=agent.chat
     reply = chat(tools, messages, sarvam, log=lambda *a: None)
     with service.engine.begin() as c:   # forget_case during the turn deletes the conversation: then nothing is saved back
         c.execute(db.conversations.update().where(db.conversations.c.id == conv).values(messages=messages, updated_at=db.now()))
-    yes_no = YES_NO in reply
-    reply = reply.replace(YES_NO, "").strip()
+    reply, yes_no = clean(reply)
     if yes_no and len(reply) <= 1024:   # Meta's limit for a button message body
         graph.send(wa_id, "interactive", {"type": "button", "body": {"text": reply}, "action": BUTTONS})
     else:
