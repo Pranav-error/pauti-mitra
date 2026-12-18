@@ -143,3 +143,22 @@ def test_clean_buttons_only_for_one_yes_no_question():
     assert not wa.clean("x\nIn English: Is that okay?")[1]                                             # no tag
     text, b = wa.clean("ಸರಿ\nIn English:\nIn English: No Class I heirs.\n[NO_YES]")                  # seen live 12-19
     assert text == "ಸರಿ\nIn English: No Class I heirs." and not b
+
+
+class FakeTranslate:
+    def __init__(self):
+        self.text = self
+
+    def translate(self, input, source_language_code, target_language_code, model):
+        return type("R", (), {"translated_text": "EN(" + input + ")" if target_language_code == "en-IN" else "ಕನ್ನಡ"})()
+
+
+def test_bilingual_fills_the_missing_language():
+    t = FakeTranslate()
+    assert wa.bilingual(t, "ಸರಿ") == "ಸರಿ\n\nIn English: EN(ಸರಿ)"
+    assert wa.bilingual(t, "ಸರಿನಾ?\n[YES_NO]") == "ಸರಿನಾ?\n\nIn English: EN(ಸರಿನಾ?)\n[YES_NO]"   # tag kept, not translated
+    assert wa.bilingual(t, "Is that okay?") == "ಕನ್ನಡ\n\nIn English: Is that okay?"
+    both = "ಸರಿ\n\nIn English: Okay"
+    assert wa.bilingual(t, both) == both
+    assert wa.bilingual(None, "ಸರಿ") == "ಸರಿ"                                                  # translate down: send as is
+    assert wa.clean(wa.bilingual(t, "ಸರಿನಾ?\n[YES_NO]"))[1] is False   # EN(...) does not start with a yes/no word

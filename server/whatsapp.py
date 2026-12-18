@@ -50,6 +50,30 @@ def clean(reply):
     return text, tagged and en.count("?") == 1 and en.startswith(YES_NO_START)
 
 
+TAG = re.compile(r"\[\s*[A-Z]+(_[A-Z]+)+\s*\]")
+KANNADA = re.compile("[\u0C80-\u0CFF]")
+
+
+def bilingual(sarvam, reply):
+    """The model sometimes sends one language only (mostly the fixed say_kn texts). Fill in the other with Sarvam translate,
+    so every message has Kannada and English. If translation fails, send what we have."""
+    tags = [m.group(0) for m in TAG.finditer(reply)]
+    body = TAG.sub("", reply).strip()
+    try:
+        if EN not in body and KANNADA.search(body):
+            en = sarvam.text.translate(input=body[:1900], source_language_code="kn-IN", target_language_code="en-IN",
+                                       model="sarvam-translate:v1").translated_text
+            body = f"{body}\n\n{EN} {en}"
+        elif not KANNADA.search(body):
+            en = body.split(EN)[-1].strip()
+            kn = sarvam.text.translate(input=en[:1900], source_language_code="en-IN", target_language_code="kn-IN",
+                                       model="sarvam-translate:v1").translated_text
+            body = f"{kn}\n\n{EN} {en}"
+    except Exception:  # noqa: BLE001 - a missing translation must not lose the reply
+        pass
+    return "\n".join([body, *tags])
+
+
 def kannada_part(reply):
     """Voice notes speak only the Kannada; the English is for reading."""
     return reply.split(EN)[0].strip() or reply
@@ -149,7 +173,7 @@ def handle_message(service, settings, graph, wa_id, msg, sarvam, chat=agent.chat
     reply = chat(tools, messages, sarvam, log=lambda *a: None)
     with service.engine.begin() as c:   # forget_case during the turn deletes the conversation: then nothing is saved back
         c.execute(db.conversations.update().where(db.conversations.c.id == conv).values(messages=messages, updated_at=db.now()))
-    reply, yes_no = clean(reply)
+    reply, yes_no = clean(bilingual(sarvam, reply))
     if yes_no and len(reply) <= 1024:   # Meta's limit for a button message body
         graph.send(wa_id, "interactive", {"type": "button", "body": {"text": reply}, "action": BUTTONS})
     else:
