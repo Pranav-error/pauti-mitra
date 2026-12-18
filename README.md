@@ -48,7 +48,7 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
 
 **Scenario, not a forecast** (our assumptions are marked; a pilot would replace them): of the 52.55 lakh holdings, if only **1% (52,550)** are sold after the record is cleared, at an **assumed ₹10 lakh each**, that is ₹5,255 crore of sales and at least **₹315 crore** of duty and fees (6%), about 1.4% of one year's receipts. Every 1 lakh dead-owner records still being paid PM-Kisan at ₹6,000 a year is ₹60 crore a year (arithmetic; how many are paid is not known).
 
-**Who pays.** Families: free. Banks, NBFCs and cooperatives: per land report. Service centres (CSC / Grama One): per application. Prices are not set yet.
+**Who pays (a hypothesis, not yet tested).** Families: free. We have not spoken to any payer, so we claim none. Funded pilots with village officers and local partners (legal-aid groups, NGOs, CSR or grants) come first, and the pilot would show where the value lands: families and local helpers, lenders if cleared land becomes loan-ready, and government through fewer failed visits and land that can be sold again. Prices are not set.
 
 ---
 
