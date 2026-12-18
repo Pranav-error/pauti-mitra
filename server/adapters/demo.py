@@ -1,6 +1,7 @@
 """Made-up records for demos and the public Render deploy. Never a real owner."""
 from server.ports import LandResult, Place
 
+import difflib
 import os
 
 import rtc_reader
@@ -22,7 +23,8 @@ def _key(v):
 
 class DemoSurveyIndex:
     def locate(self, village, survey):
-        if strict() and _key(village) not in {_key(v) for v in REGISTER_VILLAGES}:
+        # spelling-tolerant: the model writes villages in its own Kannada spelling (ದೊಡ್ಡಮಸಕಲ್ಲು for ದೊಡ್ಡಮಸ್ಕಲ್, seen 12-19)
+        if strict() and not difflib.get_close_matches(_key(village), {_key(v) for v in REGISTER_VILLAGES}, n=1, cutoff=0.75):
             return []
         return [Place(village=village, dist="0", taluk="0", hobli="0", vlg="0", lgd="DEMO", place_name="DEMO RECORD, not real")]
 

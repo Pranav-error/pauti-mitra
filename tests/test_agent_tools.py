@@ -108,6 +108,8 @@ def test_demo_register_rejects_unknown_survey_and_wrong_owner(tools, monkeypatch
     assert tools.find_land(village="Kattegenahalli", survey="24/5")["found"] is False   # village not in the register
     assert tools.find_land(village="Doddamaskal", survey="24/5")["found"] is False      # survey not in the register
     assert tools.find_land(village="Doddamaskal", survey="16/9")["found"] is False      # wrong hissa
+    assert tools.find_land(village="ದೊಡ್ಡಮಸಕಲ್ಲು", survey="16")["found"]                  # model's own spelling, seen live
+    assert tools.find_land(village="Hosakote", survey="16")["found"] is False            # a different village
     ok = tools.find_land(village="ಹೊಸಹಳ್ಳಿ", survey="16")
     assert ok["found"] and ok["owners"][0]["name"].startswith("ರಾಮಪ್ಪ")
     assert tools.find_land(village="Doddamaskal", survey="23")["deceased_on_rtc"] is False   # land is Siddamma's
