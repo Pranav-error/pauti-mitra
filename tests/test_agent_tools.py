@@ -69,7 +69,45 @@ def test_request_visit_creates_worklist_item(tools):
     tools.record_consent(given=True)
     tools.record_family(**FAMILY)
     tools.find_land(village="ದೊಡ್ಡಮಸ್ಕಲ್", survey="16")
+    assert "error" in tools.request_visit()                 # not confirmed yet: no request
+    tools.read_back()
+    tools.confirm_details()
     assert tools.request_visit() == {"queued": True}
     with tools.service.engine.connect() as c:
         w = c.execute(sa.select(db.worklist_items)).mappings().one()
     assert w["source"] == "whatsapp" and w["case_id"] == tools.case_id
+
+
+def test_request_visit_refused_when_dead_person_not_on_rtc(tools):
+    tools.record_consent(given=True)
+    tools.record_family(**FAMILY)
+    tools.service.adapters.land.owner_names = ["ಬೇರೆ ಯಾರೋ (someone else)"]
+    tools.find_land(village="ದೊಡ್ಡಮಸ್ಕಲ್", survey="16")
+    tools.read_back()
+    tools.confirm_details()
+    assert "not on the RTC" in tools.request_visit()["error"]
+    with tools.service.engine.connect() as c:
+        assert c.execute(sa.select(sa.func.count()).select_from(db.worklist_items).where(db.worklist_items.c.source == "whatsapp")).scalar() == 0
+
+
+def test_visit_requests_capped_per_village_per_day(tools, monkeypatch):
+    from server import cases
+    monkeypatch.setattr(cases, "VISITS_PER_VILLAGE_DAY", 0)
+    tools.record_consent(given=True)
+    tools.record_family(**FAMILY)
+    tools.find_land(village="ದೊಡ್ಡಮಸ್ಕಲ್", survey="16")
+    tools.read_back()
+    tools.confirm_details()
+    assert tools.request_visit()["queued"] is False
+
+
+def test_demo_register_rejects_unknown_survey_and_wrong_owner(tools, monkeypatch):
+    monkeypatch.setenv("PAUTI_DEMO_REGISTER", "1")
+    tools.record_consent(given=True)
+    tools.record_family(**FAMILY)
+    assert tools.find_land(village="Kattegenahalli", survey="24/5")["found"] is False   # village not in the register
+    assert tools.find_land(village="Doddamaskal", survey="24/5")["found"] is False      # survey not in the register
+    assert tools.find_land(village="Doddamaskal", survey="16/9")["found"] is False      # wrong hissa
+    ok = tools.find_land(village="ಹೊಸಹಳ್ಳಿ", survey="16")
+    assert ok["found"] and ok["owners"][0]["name"].startswith("ರಾಮಪ್ಪ")
+    assert tools.find_land(village="Doddamaskal", survey="23")["deceased_on_rtc"] is False   # land is Siddamma's

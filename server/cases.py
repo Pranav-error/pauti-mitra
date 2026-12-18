@@ -24,6 +24,8 @@ TRACKED = {"visit_done", "in_progress", "other_transfer"}
 DOWN_KN = "ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ನೋಡುತ್ತೇವೆ."
 
 
+VISITS_PER_VILLAGE_DAY = 5   # ponytail: fixed cap; per-officer setting if villages differ a lot
+
 class CaseNotFound(Exception):
     pass
 
@@ -427,11 +429,22 @@ class CaseService:
         if not L:
             return {"error": "find_land first"}
         r = self._row(c, cid)
+        if r["confirmed_at"] is None:      # misuse guard: only a family that went through the read-back and said yes
+            return {"error": "read_back and confirm_details first"}
+        if L["deceased_on_rtc"] is False:  # misuse guard: the dead person must be an owner (None = Bhoomi was down, not checked)
+            return {"error": "the person who died is not on the RTC owners for this land; no visit request"}
         if r["worklist_item_id"] is None:
+            village = r["village_code"] or f"{L['lgd']}_{L['vlg']}"
+            today = db.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            w = db.worklist_items
+            if c.execute(sa.select(sa.func.count()).select_from(w).where(
+                    w.c.source == "whatsapp", w.c.village_code == village, w.c.created_at >= today)).scalar() >= VISITS_PER_VILLAGE_DAY:
+                return {"queued": False, "say": "Many visit requests from this village today. Ask the family to send the request again tomorrow."}
             dead, *_ = self._family(c, cid)
             wid = c.execute(db.worklist_items.insert().values(
-                village_code=r["village_code"] or f"{L['lgd']}_{L['vlg']}", survey=L["survey"], hissa=L["hissa"],
-                owner_name=dead["name"] if dead else None, source="whatsapp", status="started", case_id=cid)).inserted_primary_key[0]
+                village_code=village, survey=L["survey"], hissa=L["hissa"],
+                owner_name=dead["name"] if dead else None, source="whatsapp", status="started", case_id=cid,
+                note="Family asked for a visit on WhatsApp: details confirmed, name matches the RTC")).inserted_primary_key[0]
             self._set(c, cid, worklist_item_id=wid)
         return {"queued": True}
 

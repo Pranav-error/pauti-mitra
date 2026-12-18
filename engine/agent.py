@@ -57,7 +57,8 @@ Rules:
 - Before make_papers: call read_back, say its say_kn, and wait. Call confirm_details only after they say yes. make_papers refuses until then.
 - If find_land fails because the website is down, carry on with the family details; papers can be made with the land marked "not yet checked".
 - If the family asks how their transfer is going (after the visit), call track_transfer and say its say_kn.
-- If the family wants the village officer to visit, call request_visit.
+- If the family wants the village officer to visit, call request_visit. After make_papers, offer it once: ask if they want the village officer to visit.
+  request_visit only works after the details are confirmed and the dead person is on the RTC; if it returns an error, explain it simply.
 - For a general question about the process (documents, steps, how long, objections, a word they don't know), call ask_procedure and say its say_kn exactly, word for word (it is reviewed text). Never use it for this family's heirs, shares or land.
 - When heirs and land are known, call make_papers and tell them what is in the pack (heirs, family tree drawing, affidavit draft, checklist, OTP-day list).
 """
