@@ -32,7 +32,7 @@ class FakeGraph:
 def fake_chat(tools, messages, client, log=print):
     tools.record_consent(given=True)
     if "papers" in messages[-1]["content"]:
-        tools.record_family(deceased_name="ರಾಮಪ್ಪ", deceased_sex="M", children=[{"name": "ರವಿ", "sex": "M", "alive": True}])
+        tools.record_family(deceased_name="ರಾಮಪ್ಪ", deceased_sex="M", spouse_alive=False, mother_alive=False, children=[{"name": "ರವಿ", "sex": "M", "alive": True}])
         tools.find_land(village="ದೊಡ್ಡಮಸ್ಕಲ್", survey="16")
         tools.read_back()
         tools.confirm_details()

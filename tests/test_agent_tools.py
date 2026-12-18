@@ -10,7 +10,7 @@ from server import db
 from server.adapters import build
 from server.cases import CaseService
 
-FAMILY = {"deceased_name": "ರಾಮಪ್ಪ", "deceased_sex": "M", "spouse": "ಲಕ್ಷ್ಮಮ್ಮ",
+FAMILY = {"deceased_name": "ರಾಮಪ್ಪ", "deceased_sex": "M", "spouse_alive": True, "mother_alive": False, "spouse": "ಲಕ್ಷ್ಮಮ್ಮ",
           "children": [{"name": "ರವಿ", "sex": "M", "alive": True}]}
 
 
@@ -111,3 +111,13 @@ def test_demo_register_rejects_unknown_survey_and_wrong_owner(tools, monkeypatch
     ok = tools.find_land(village="ಹೊಸಹಳ್ಳಿ", survey="16")
     assert ok["found"] and ok["owners"][0]["name"].startswith("ರಾಮಪ್ಪ")
     assert tools.find_land(village="Doddamaskal", survey="23")["deceased_on_rtc"] is False   # land is Siddamma's
+
+
+def test_record_family_must_state_spouse_and_mother(tools):
+    tools.record_consent(given=True)
+    base = {"deceased_name": "ಮಲ್ಲೇಶ್", "deceased_sex": "M", "children": [{"name": "ಕಿರಣ್", "sex": "M", "alive": True}]}
+    assert "spouse_alive" in tools.record_family(**base)["error"]                                   # wife not mentioned
+    assert "pass spouse" in tools.record_family(**base, spouse_alive=True, mother_alive=False)["error"]   # alive, no name
+    assert "error" in tools.record_family(**base, spouse_alive=False, mother_alive=False, spouse="ಕಮಲಾ")
+    assert tools.record_family(**base, spouse_alive=True, mother_alive=False, spouse="ಕಮಲಾ").get("saved")
+    assert tools.service.case_view(tools.case_id)["spouse"] == "ಕಮಲಾ"

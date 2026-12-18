@@ -79,11 +79,13 @@ TOOLS = [
          "date_of_death": {"type": "string"},
          "religion": {"type": "string", "enum": ["hindu", "jain", "sikh", "buddhist", "muslim", "christian", "parsi", "other"]},
          "will": {"type": "boolean"}, "dispute": {"type": "boolean"}, "ancestral": {"type": "boolean"},
-         "spouse": {"type": "string", "description": "name of the living husband/wife of the deceased; omit if dead"},
-         "mother": {"type": "string", "description": "name of the deceased's living mother; omit if dead"},
+         "spouse_alive": {"type": "boolean", "description": "is the deceased's husband/wife alive? Always say, every call"},
+         "spouse": {"type": "string", "description": "name of the living husband/wife; required when spouse_alive is true"},
+         "mother_alive": {"type": "boolean", "description": "is the deceased's mother alive? Always say when a man died, every call"},
+         "mother": {"type": "string", "description": "name of the deceased's living mother; required when mother_alive is true"},
          "children": {"type": "array", "items": PERSON}, "applicant": {"type": "string"},
          "relinquish": {"type": "array", "items": {"type": "string"}}},
-         "required": ["deceased_name", "deceased_sex"]}}},
+         "required": ["deceased_name", "deceased_sex", "spouse_alive"]}}},
     {"type": "function", "function": {"name": "find_land", "description": "Find the land record and its current owners on Bhoomi.",
      "parameters": {"type": "object", "properties": {
          "village": {"type": "string", "description": "village name, Kannada or English"}, "survey": {"type": "string"},
@@ -134,7 +136,16 @@ class AgentTools:
     def record_consent(self, given):
         return self._do("consent", given=given)
 
-    def record_family(self, **a):
+    def record_family(self, spouse_alive=None, mother_alive=None, **a):
+        """Each call replaces the whole family, so the model must state the spouse (and a man's mother) every time:
+        a living wife or mother silently left out would lose her share (seen in live tests, 12-19)."""
+        if spouse_alive is None or (a.get("deceased_sex") == "M" and mother_alive is None):
+            return {"error": "say spouse_alive (and mother_alive when a man died) in every record_family call; ask the family if unsure"}
+        for alive, key, word in ((spouse_alive, "spouse", "ಹೆಂಡತಿ/ಗಂಡ"), (mother_alive, "mother", "ತಾಯಿ")):
+            if alive and not (a.get(key) or "").strip():
+                return {"error": f"{key}_alive is true: pass {key} (her/his name; if not known use {word})"}
+            if alive is False and a.get(key):
+                return {"error": f"{key}_alive is false but a {key} name was given: which is right? ask the family"}
         return self._do("record_family", draft_id=None, **a)
 
     def find_land(self, village, survey, hissa=None, place=None):
