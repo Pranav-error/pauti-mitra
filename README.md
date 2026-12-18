@@ -11,7 +11,7 @@ Tech4Bharat (GAVS 2026), Theme 1: Real Estate and Land, problem 1.2: land record
   <br><em>Silent preview. Click for the full 2:35 film with narration and music.</em>
 </p>
 
-**Videos:** [launch film](demo-video/videos/PautiMitra-launch-film.mp4) (2:35, narrated) and a [captioned walkthrough](demo-video/videos/PautiMitra-walkthrough-captioned.mp4) (3:06). The WhatsApp scene in the launch film is a simulated preview; WhatsApp is not connected to a live number yet. Scenarios and numbers in the film are labelled as such; records shown are made up.
+**Videos:** [launch film](demo-video/videos/PautiMitra-launch-film.mp4) (2:35, narrated) and a [captioned walkthrough](demo-video/videos/PautiMitra-walkthrough-captioned.mp4) (3:06). The WhatsApp scene in the launch film is a simulated preview. Since 18 Dec 2026 the WhatsApp agent runs on Meta's test number (text and Kannada voice notes, verified numbers only); it is not on a public business number yet. Scenarios and numbers in the film are labelled as such; records shown are made up.
 
 **Screenshots** (made-up records):
 
