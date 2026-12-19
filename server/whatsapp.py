@@ -11,6 +11,7 @@ import os
 import re
 import queue
 import threading
+import urllib.error
 import urllib.request
 import uuid
 
@@ -243,7 +244,13 @@ def mount(app, service, settings):
             try:
                 handle_message(service, settings, graph, wa_id, msg, sarvam)
             except Exception as e:  # noqa: BLE001 - one bad message must not stop the worker
-                print("whatsapp turn failed:", type(e).__name__, flush=True)
+                detail = ""
+                if isinstance(e, urllib.error.HTTPError):   # Meta's error body says why (expired token, bad number...); no message text in it
+                    try:
+                        detail = f" {e.code} {json.loads(e.read()).get('error', {}).get('message', '')[:200]}"
+                    except Exception:  # noqa: BLE001
+                        detail = f" {e.code}"
+                print("whatsapp turn failed:", type(e).__name__ + detail, flush=True)
                 try:
                     graph.send(wa_id, "text", {"body": SORRY})
                 except Exception:  # noqa: BLE001
